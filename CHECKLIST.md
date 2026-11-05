@@ -24,7 +24,7 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [x] Instalar o JDK
 
 ### Sex 06/11 — Estudo de SNMP 🧪
-- [ ] Revisar MIB-II (ifTable, ifIndex, ifAdminStatus, ifOperStatus)
+- [x] Revisar MIB-II (ifTable, ifIndex, ifAdminStatus, ifOperStatus) — resumo em `docs/estudo/mib2-resumo.pdf`
 - [ ] Baixar a SNMP4J do Moodle
 - [ ] Testar snmpget e snmpset no switch pela linha de comando
 
