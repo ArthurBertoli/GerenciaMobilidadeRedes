@@ -31,7 +31,7 @@ body { margin: 0; background: var(--fundo); color: var(--texto); font-family: va
 .marca { font-weight: 600; letter-spacing: .01em; }
 .sessao { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: .92rem; }
 .sessao form { margin: 0; }
-main { max-width: 960px; margin: 0 auto; padding: 28px 16px 64px; }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 16px 64px; }
 .cartao { background: var(--superficie); border: 1px solid var(--linha); border-radius: 10px; padding: 24px; }
 .cartao h1 { margin: 0 0 8px; font-size: 1.5rem; }
 .contexto { color: var(--apagado); }
@@ -53,3 +53,32 @@ button {
   text-decoration: underline; text-underline-offset: 3px;
 }
 .alerta { background: var(--alerta-fundo); color: var(--alerta); border-radius: 6px; padding: 8px 12px; margin: 8px 0 0; }
+
+/* ---- Tela principal ---- */
+:root { --bloq: #b4332b; --bloq-fundo: #fbeceb; --lib-fundo: #e7f5ed; --neutro-fundo: #eef1f4; }
+@media (prefers-color-scheme: dark) {
+  :root { --bloq: #ff8a80; --bloq-fundo: #3a1d1b; --lib-fundo: #14301f; --neutro-fundo: #1f2833; }
+}
+.resumo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; margin-bottom: 16px; }
+.resumo h1 { margin: 0; font-size: 1.6rem; }
+.resumo .contexto { margin: 2px 0 0; }
+.contagem { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+.contagem li { border-radius: 999px; padding: 4px 12px; font-size: .9rem; }
+.contagem strong { font-variant-numeric: tabular-nums; }
+.tabela-rolagem { overflow-x: auto; background: var(--superficie); border: 1px solid var(--linha); border-radius: 10px; }
+table.maquinas { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.maquinas th, .maquinas td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--linha); vertical-align: middle; white-space: nowrap; }
+.maquinas th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--apagado); font-weight: 600; }
+.maquinas tbody tr:last-child td { border-bottom: 0; }
+.maquinas tr.esta-maquina { background: color-mix(in srgb, var(--destaque) 7%, transparent); }
+.nome { font-weight: 600; }
+.mono { font-family: Consolas, "Courier New", monospace; font-size: .88rem; }
+.apagado { color: var(--apagado); }
+.etiqueta { display: inline-block; margin-left: 6px; font-size: .72rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--neutro-fundo); color: var(--apagado); vertical-align: 1px; }
+.etiqueta.protegida { background: color-mix(in srgb, var(--destaque) 15%, transparent); color: var(--destaque); cursor: help; }
+.status { display: inline-block; font-weight: 600; font-size: .85rem; padding: 2px 10px; border-radius: 999px; }
+.st-liberada { background: var(--lib-fundo); color: var(--ok); }
+.st-bloqueada { background: var(--bloq-fundo); color: var(--bloq); }
+.st-sem_resposta, .st-erro { background: var(--neutro-fundo); color: var(--apagado); cursor: help; }
+.maquinas td.porta-switch { white-space: normal; min-width: 180px; }
+.maquinas th, .maquinas td { padding: 10px 12px; }

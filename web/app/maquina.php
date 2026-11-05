@@ -71,14 +71,20 @@ function maquina_autorizada(): ?array
     return $maquina;
 }
 
-/** Para a página com 403 se a requisição não vier de uma máquina autorizada. */
-function exigir_maquina_autorizada(): array
+/**
+ * Para a página com 403 se a requisição não vier de uma máquina autorizada.
+ * $api = true: responde em JSON (chamadas AJAX) em vez de HTML.
+ */
+function exigir_maquina_autorizada(bool $api = false): array
 {
     $maquina = maquina_autorizada();
     if ($maquina === null) {
         $ip = $_SERVER['REMOTE_ADDR'] ?? '?';
         $mac = mac_do_ip($ip) ?? 'desconhecido';
         registrar_log('acesso_negado', false, "máquina não autorizada: IP $ip, MAC $mac");
+        if ($api) {
+            responder_json(['ok' => false, 'erro' => 'maquina_nao_autorizada'], 403);
+        }
         http_response_code(403);
         pagina_mensagem(
             'Acesso não autorizado',

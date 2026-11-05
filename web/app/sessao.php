@@ -115,15 +115,29 @@ function encerrar_sessao(): void
 
 /**
  * Toda página protegida começa por aqui: exige máquina autorizada E login.
- * Devolve [usuario, maquina].
+ * Devolve [usuario, maquina]. $api = true: erros em JSON (401/403) em vez
+ * de redirecionar para o login.
  */
-function exigir_login(): array
+function exigir_login(bool $api = false): array
 {
-    $maquina = exigir_maquina_autorizada();
+    $maquina = exigir_maquina_autorizada($api);
     $usuario = usuario_logado($maquina);
     if ($usuario === null) {
+        if ($api) {
+            responder_json(['ok' => false, 'erro' => 'sessao_expirada'], 401);
+        }
         header('Location: login.php');
         exit;
     }
     return [$usuario, $maquina];
+}
+
+/** Envia JSON e encerra. */
+function responder_json(array $dados, int $codigo = 200): never
+{
+    http_response_code($codigo);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($dados, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
 }

@@ -51,7 +51,7 @@ espera_ok "usuário administrador conecta"     "$ADM" "SELECT 1"
 if [[ "$(sql "$APP" "SELECT COUNT(*) FROM sala WHERE nome LIKE 'TESTE-%'")" -gt 0 ]]; then
     echo "== Regras com os dados FICTÍCIOS"
     espera_valor "portas protegidas (uplinks + máquinas autorizadas)" "$APP" "1,2,5,8,9" \
-        "SELECT GROUP_CONCAT(porta_id ORDER BY porta_id) FROM v_porta_protegida WHERE protegida = 1"
+        "SELECT GROUP_CONCAT(v.porta_id ORDER BY v.porta_id) FROM v_porta_protegida v JOIN switch_rede w ON w.id = v.switch_id WHERE v.protegida = 1 AND w.nome LIKE 'TESTE-sw-%'"
     espera_valor "motivo da porta 1" "$APP" "porta de interconexão" \
         "SELECT motivo FROM v_porta_protegida WHERE porta_id = 1"
     espera_valor "motivo da porta 2" "$APP" "porta da máquina autorizada" \

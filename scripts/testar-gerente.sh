@@ -6,7 +6,9 @@
 #
 # Uso (na pasta do projeto, no servidor):  bash scripts/testar-gerente.sh
 #
-# O script cadastra temporariamente um "switch" 127.0.0.1 (o agente de teste)
+# O script cadastra temporariamente um "switch" localhost (o agente de teste;
+# "localhost" e não 127.0.0.1 porque o IP do switch é único e 127.0.0.1
+# já é usado pelos dados de desenvolvimento db/dev.local.sql)
 # com as placas FALSAS teste0/teste1 e uma porta de interconexão, roda os
 # comandos do gerente, confere o resultado no Linux e no log, e no fim
 # APAGA tudo o que cadastrou (inclusive as linhas de log do teste).
@@ -70,7 +72,7 @@ LOG0="$(sqla "SELECT COALESCE(MAX(id), 0) FROM log_acao")"
 sqla "
 INSERT INTO sala (nome, descricao) VALUES ('TESTE-AGENTE', '[FICTÍCIO] sala do agente de teste');
 INSERT INTO switch_rede (nome, ip, modelo, community_leitura, community_escrita)
-     VALUES ('TESTE-agente-local', '127.0.0.1', '[FICTÍCIO] agente snmpd da VM', 'teste-leitura', 'teste-escrita');
+     VALUES ('TESTE-agente-local', 'localhost', '[FICTÍCIO] agente snmpd da VM', 'teste-leitura', 'teste-escrita');
 SET @sw = LAST_INSERT_ID();
 SET @sala = (SELECT id FROM sala WHERE nome = 'TESTE-AGENTE');
 INSERT INTO porta (switch_id, if_index, rotulo, sala_id, tipo, descricao) VALUES
@@ -94,7 +96,7 @@ confere "teste0 no Linux após liberar"  "$(estado teste0)" "UNKNOWN"
 echo "== Portas protegidas (regra 3, verificada no gerente)"
 espera "bloquear máquina autorizada é recusado" 3 "porta da máquina autorizada" bloquear --host TESTE-AGENTE-PROF
 confere "teste1 continua ligada" "$(estado teste1)" "UNKNOWN"
-espera "bloquear porta de interconexão é recusado" 3 "porta de interconexão" bloquear 127.0.0.1 "$I_REAL"
+espera "bloquear porta de interconexão é recusado" 3 "porta de interconexão" bloquear localhost "$I_REAL"
 confere "enp0s8 continua ligada" "$(estado enp0s8)" "UP"
 
 echo "== Sala inteira (--sala)"
@@ -108,9 +110,9 @@ confere "teste0 religada"            "$(estado teste0)" "UNKNOWN"
 echo "== Erros"
 espera "host inexistente"            4 "não encontrado" bloquear --host NAO-EXISTE
 espera "sala inexistente"            4 "não cadastrada" bloquear --sala NAO-EXISTE
-espera "-c no modo com banco"        2 "vem do cadastro" bloquear 127.0.0.1 "$I0" -c teste-escrita
+espera "-c no modo com banco"        2 "vem do cadastro" bloquear localhost "$I0" -c teste-escrita
 espera "switch fora do ar (fictício)" 1 "SEM_RESPOSTA" bloquear --host TESTE-F203-PC01 -t 300 --tentativas 0 --json
-espera "status de sala com switches fora do ar" 1 '"erros":5' status --sala TESTE-F203 -t 300 --tentativas 0 --json
+espera "status de sala com switches fora do ar" 1 '"erros":3' status --sala TESTE-F204 -t 300 --tentativas 0 --json
 
 echo "== Log (log_acao)"
 confere "bloqueios/liberações com sucesso" "$(sqla "SELECT COUNT(*) FROM log_acao WHERE id > $LOG0 AND acao IN ('bloquear','liberar') AND sucesso = 1")" "5"

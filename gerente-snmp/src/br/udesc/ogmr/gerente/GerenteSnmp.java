@@ -5,9 +5,11 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.snmp4j.CommunityTarget;
 import org.snmp4j.smi.UdpAddress;
@@ -102,6 +104,9 @@ public final class GerenteSnmp {
         int recusadas = 0;
         int ignoradas = 0;
         int erros = 0;
+        // Switch que já não respondeu nesta execução: não insiste nas outras portas dele
+        // (uma sala com 20 máquinas num switch fora do ar levaria 20 timeouts).
+        Set<String> foraDoAr = new HashSet<>();
 
         for (PortaAlvo p : portas) {
             Map<String, Object> r = new LinkedHashMap<>();
@@ -116,11 +121,17 @@ public final class GerenteSnmp {
 
             if (op.comando.equals("status")) {
                 try {
+                    if (foraDoAr.contains(p.switchIp())) {
+                        throw semResposta(p);
+                    }
                     StatusPorta s = cliente.status(alvo(cliente, p, false), p.ifIndex());
                     r.put("resultado", "ok");
                     colocarStatus(r, s);
                     ok++;
                 } catch (ErroSnmp e) {
+                    if (e.getTipo() == ErroSnmp.Tipo.SEM_RESPOSTA) {
+                        foraDoAr.add(p.switchIp());
+                    }
                     r.put("resultado", "erro");
                     r.put("erro", e.getTipo().name());
                     r.put("mensagem", e.getMessage());
@@ -154,6 +165,9 @@ public final class GerenteSnmp {
                 continue;
             }
             try {
+                if (foraDoAr.contains(p.switchIp())) {
+                    throw semResposta(p);
+                }
                 int confirmado = cliente.definirAdminStatus(alvo(cliente, p, true), p.ifIndex(), valor);
                 String msg = "ifAdminStatus." + p.ifIndex() + " = " + StatusPorta.nome(confirmado) + "(" + confirmado
                         + ") em " + p.descricao();
@@ -164,6 +178,9 @@ public final class GerenteSnmp {
                 r.put("bloqueada", confirmado == StatusPorta.DOWN);
                 ok++;
             } catch (ErroSnmp e) {
+                if (e.getTipo() == ErroSnmp.Tipo.SEM_RESPOSTA) {
+                    foraDoAr.add(p.switchIp());
+                }
                 banco.registrar(op.origem, op.comando, false, e.getTipo() + ": " + e.getMessage() + " (" + p.descricao() + ")",
                         usuarioId, op.bloqueio, p, op.ipCliente);
                 r.put("resultado", "erro");
@@ -203,6 +220,11 @@ public final class GerenteSnmp {
                     ok, recusadas, ignoradas, erros);
         }
         return saida;
+    }
+
+    private static ErroSnmp semResposta(PortaAlvo p) {
+        return new ErroSnmp(ErroSnmp.Tipo.SEM_RESPOSTA,
+                "switch " + p.switchNome() + " (" + p.switchIp() + ") não respondeu nesta execução; porta não tentada");
     }
 
     /** Monta o destino SNMP com a community de leitura (GET) ou de escrita (SET) do cadastro. */

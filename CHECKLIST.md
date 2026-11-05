@@ -59,8 +59,8 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [x] Sessão PHP — presa à máquina (MAC + IP), expira em 30 min; testado pelo Windows (DEV-WINDOWS-ARTHUR)
 
 ### Qui 12/11 — Tela principal
-- [ ] Listar máquinas da sala com nome, IP, MAC e porta
-- [ ] Status de cada uma via SNMP GET
+- [x] Listar máquinas da sala com nome, IP, MAC e porta — adiantado em 05/11
+- [x] Status de cada uma via SNMP GET — pelo gerente Java; testado com a sala DEV-LAB (agente da VM)
 
 ### Sex 13/11 — Bloqueio imediato
 - [ ] Uma máquina
