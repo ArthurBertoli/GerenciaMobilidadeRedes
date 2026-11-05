@@ -1,0 +1,64 @@
+# CLAUDE.md — Controle de Acesso à Internet via SNMP
+
+Responda **sempre em português**.
+
+## Contexto
+
+- Aluno: Arthur, Ciência da Computação, Udesc Joinville. Disciplina: Gerência de Redes (OGMR), Prof. Adriano Fiorese.
+- Equipe IV do enunciado: **Arthur e André** (por enquanto o planejamento é feito como se o Arthur fizesse tudo sozinho).
+- Enunciado completo: `docs/enunciado.pdf`.
+- Sistema: controle de acesso à Internet de um laboratório; bloqueia/libera máquinas desligando/religando a porta física do switch via **SNMP SET**.
+- **Prazo: 24/11/2026** — apresentação com switch real e ≥ 3 máquinas (servidor web, máquina autorizada do professor, máquina-alvo) + código no Moodle.
+- Cronograma e progresso: `CHECKLIST.md` (manter atualizado; ver regras abaixo).
+
+## Arquitetura (decidida)
+
+- Front end web em **PHP**, servido pelo **Apache**.
+- Gerente SNMP em **Java** com **SNMP4J** (alternativa permitida: WebNMS SNMP), distribuída no Moodle.
+- Banco de configuração em **MySQL** (o administrador alimenta via phpMyAdmin; não é exigida tela de administração).
+- Agendamento de bloqueio/desbloqueio pelo **crontab** do Linux, escrito pelo script PHP quando o usuário clica em agendar.
+- **SNMP v2c**. Variável: `ifAdminStatus` da MIB-II, OID `1.3.6.1.2.1.2.2.1.7.<ifIndex>`; `1` = up (liberada), `2` = down (bloqueada). Status operacional: `ifOperStatus` `1.3.6.1.2.1.2.2.1.8.<ifIndex>`.
+- Gerente SNMP, crontab e servidor HTTP rodam **na mesma máquina servidora**.
+- A máquina autorizada fica **dentro da rede local gerenciada** (o servidor descobre o MAC do cliente a partir do IP, ex.: tabela ARP).
+
+Estrutura de pastas:
+
+| Pasta | Conteúdo |
+|---|---|
+| `web/` | código PHP (front end) |
+| `gerente-snmp/` | código Java (gerente SNMP) |
+| `db/` | scripts SQL (criação e dados de teste) |
+| `docs/` | enunciado, manual do administrador, manual do usuário |
+| `scripts/` | utilitários (instalação, testes) |
+
+## Regras do sistema (não podem ser violadas)
+
+1. A interface só aparece se a requisição vier de uma **máquina autorizada** (MAC cadastrado no banco). Depois disso, exige **login e senha**. Pode haver mais de uma máquina autorizada.
+2. A máquina autorizada só controla as portas **da sala em que ela está**.
+3. Portas da máquina autorizada e portas de **interconexão** (uplink para switch, roteador ou data center) **NUNCA** podem ser bloqueadas. Essa validação tem que existir **no próprio gerente SNMP**, não só na interface.
+4. Todo bloqueio exige **prazo** (minutos, horas ou dias). Desbloqueio manual ou automático (crontab).
+5. Bloqueio **imediato ou agendado**, de uma máquina, de várias selecionadas ou da **sala inteira com um clique**.
+6. A interface mostra cada máquina (nome, IP, MAC e porta do switch) com status bloqueada/liberada, **atualizando sozinha** (sem recarregar a página).
+7. Uma sala pode ser atendida por **mais de um switch**, e um switch pode atender **mais de uma sala**.
+8. Toda configuração (IPs dos switches, communities SNMP, mapeamento host ↔ porta, MACs autorizados, usuários) fica **no banco**. Nada disso fixo no código.
+
+## Regras de trabalho
+
+- **NUNCA** executar `snmpset` (ou qualquer comando que altere o switch real) sem mostrar o comando ao Arthur e esperar **aprovação explícita**. Um SET errado pode derrubar o uplink e deixar a sala sem rede. `snmpget`/`snmpwalk` (só leitura) podem ser usados, mas avise antes de rodar contra o switch do laboratório.
+- **Não fazer `git push`** sem perguntar. Commits locais pequenos e frequentes estão liberados, com mensagens claras em português.
+- Senhas, communities e credenciais **nunca** vão para o repositório. Usar `.env` (fora do Git; modelo em `.env.example`). Dados reais do laboratório em arquivos `*.local.sql` (ignorados). Dados de teste versionados usam valores fictícios.
+- Senhas de usuário no banco com `password_hash` (verificação com `password_verify`).
+- O Arthur vai apresentar e responder perguntas do professor: **explicar as partes importantes** do que for implementado (por que esse OID, como funciona o agendamento, etc.).
+- `CHECKLIST.md`: marcar `- [x]` só quando a tarefa estiver realmente concluída e testada (ou o Arthur confirmar) e dizer o que foi marcado. Se algo atrasar ou mudar, avisar e propor reorganização dos dias seguintes.
+
+## Pendências com o professor (aguardando resposta)
+
+- Se é exigido um artigo além dos manuais (o enunciado diz "Além desse artigo...", mas não detalha).
+- Modelo do switch do laboratório.
+- Community SNMP de escrita e se o switch já aceita SET.
+- Horários disponíveis do laboratório.
+
+## Ambiente
+
+- Máquina do Arthur: Windows 10 Pro. Projeto em `C:\Users\arthu\OneDrive\Desktop\Trabalho Final OGMR` (pasta sincronizada pelo OneDrive).
+- O sistema final roda em Linux (crontab, Apache). Ambiente Linux de desenvolvimento: a definir.

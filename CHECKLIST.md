@@ -1,0 +1,125 @@
+# Checklist — Controle de Acesso à Internet via SNMP
+
+Prazo final: **Ter 24/11/2026** (apresentação + código no Moodle).
+
+Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
+
+## Pendências com o professor
+
+- [x] Enviar dúvidas ao professor
+- [ ] Resposta: é exigido artigo além dos manuais?
+- [ ] Resposta: modelo do switch do laboratório
+- [ ] Resposta: community SNMP de escrita / switch já aceita SET?
+- [ ] Resposta: horários disponíveis do laboratório
+
+---
+
+## Semana 1 — base e gerente SNMP
+
+### Qui 05/11 — Dúvidas e ambiente
+- [x] Enviar dúvidas ao professor
+- [x] Criar o repositório Git
+- [ ] Preparar o Linux com Apache, PHP e MySQL
+- [ ] Instalar o JDK
+
+### Sex 06/11 — Estudo de SNMP 🧪
+- [ ] Revisar MIB-II (ifTable, ifIndex, ifAdminStatus, ifOperStatus)
+- [ ] Baixar a SNMP4J do Moodle
+- [ ] Testar snmpget e snmpset no switch pela linha de comando
+
+### Sáb 07/11 — Banco de dados
+- [ ] Modelar tabelas (salas, switches, portas, hosts, máquinas autorizadas, usuários, agendamentos e log)
+- [ ] Script SQL de criação
+- [ ] Dados de teste
+- [ ] Marcar portas protegidas
+
+### Dom 08/11 — Gerente SNMP isolado
+- [ ] Programa Java que bloqueia, desbloqueia e consulta status pelo IP do switch e ifIndex
+- [ ] Testar pela linha de comando
+
+### Seg 09/11 — Gerente integrado ao banco
+- [ ] Receber host ou sala e buscar as portas no MySQL
+- [ ] Recusar portas protegidas no próprio gerente
+- [ ] Registrar cada ação no log
+
+### Ter 10/11 — Teste no switch real 🧪
+- [ ] Rodar o gerente contra o switch
+- [ ] Ajustar versão SNMP e community
+- [ ] Conferir a correspondência entre ifIndex e porta física
+
+---
+
+## Semana 2 — aplicação web
+
+### Qua 11/11 — Autenticação
+- [ ] Verificar se a requisição vem da máquina autorizada (IP do cliente cruzado com o MAC cadastrado)
+- [ ] Login com senha em hash
+- [ ] Sessão PHP
+
+### Qui 12/11 — Tela principal
+- [ ] Listar máquinas da sala com nome, IP, MAC e porta
+- [ ] Status de cada uma via SNMP GET
+
+### Sex 13/11 — Bloqueio imediato
+- [ ] Uma máquina
+- [ ] Várias selecionadas
+- [ ] Sala inteira com um clique
+- [ ] PHP chamando o gerente Java
+
+### Sáb 14/11 — Agendamento com crontab
+- [ ] Bloqueio futuro com duração obrigatória
+- [ ] Desbloqueio automático ao fim do prazo
+- [ ] Remover a entrada do crontab após executada
+- [ ] Cancelar agendamento
+
+### Dom 15/11 — Atualização automática
+- [ ] Polling via AJAX
+- [ ] Ícones de porta aberta ou fechada
+- [ ] Lista de agendamentos pendentes
+
+### Seg 16/11 — Casos especiais
+- [ ] Sala com mais de um switch
+- [ ] Switch com mais de uma sala
+- [ ] Mais de uma máquina autorizada
+- [ ] Tentativa de bloquear porta protegida
+- [ ] Erros (switch fora do ar, SET que falhou)
+
+### Ter 17/11 — Teste integrado 🧪
+- [ ] Montar o cenário com servidor, máquina autorizada e máquina-alvo
+- [ ] Rodar todos os fluxos
+- [ ] Anotar os bugs
+
+---
+
+## Semana 3 — documentação e entrega
+
+### Qua 18/11 — Correções
+- [ ] Corrigir os bugs do teste integrado
+- [ ] Refinar a interface
+
+### Qui 19/11 — Manual do administrador
+- [ ] Cada tabela e coluna do banco
+- [ ] Instalação
+- [ ] Procedimentos: nova sala, troca de host, troca de switch, troca da máquina autorizada (MAC)
+
+### Sex 20/11 — Manual do usuário 🎉 (feriado; laboratório provavelmente fechado)
+- [ ] Login e visão geral
+- [ ] Bloqueio e desbloqueio imediato e agendado
+- [ ] Uma, algumas ou todas as máquinas
+- [ ] Capturas de tela
+
+### Sáb 21/11 — Artigo ou revisão
+- [ ] Escrever o artigo, se exigido
+- [ ] Revisar manuais e README
+
+### Dom 22/11 — Folga
+- [ ] Reserva para o que atrasou
+
+### Seg 23/11 — Ensaio geral 🧪
+- [ ] Montar tudo e ensaiar com roteiro
+- [ ] Plano B (vídeo gravado e backup do banco)
+- [ ] Enviar o código ao Moodle
+
+### Ter 24/11 — Apresentação e entrega 🧪
+- [ ] Apresentar o sistema
+- [ ] Confirmar o envio no Moodle

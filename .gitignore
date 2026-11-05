@@ -1,0 +1,39 @@
+# Credenciais e configuração local (NUNCA versionar)
+.env
+.env.*
+!.env.example
+*.local.sql
+*.local.php
+*.local.properties
+
+# Backups/dumps do banco (podem conter hashes de senha e communities)
+db/backups/
+*.dump
+
+# Java / build
+*.class
+target/
+build/
+out/
+bin/
+.gradle/
+hs_err_pid*.log
+
+# Logs
+*.log
+logs/
+
+# IDEs e editores
+.idea/
+*.iml
+.vscode/
+*.swp
+*~
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# PHP
+vendor/
