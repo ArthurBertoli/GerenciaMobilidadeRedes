@@ -11,6 +11,7 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [ ] Resposta: modelo do switch do laboratório
 - [ ] Resposta: community SNMP de escrita / switch já aceita SET?
 - [ ] Resposta: horários disponíveis do laboratório
+- [ ] Resposta: formato do artigo (modelo, ex.: SBC; número máximo de páginas)
 
 ---
 
@@ -46,6 +47,7 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [ ] Rodar o gerente contra o switch
 - [ ] Ajustar versão SNMP e community
 - [ ] Conferir a correspondência entre ifIndex e porta física
+- [ ] Artigo: fundamentação (SNMP, MIB-II, ifAdminStatus) — à noite
 
 ---
 
@@ -83,6 +85,7 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [ ] Mais de uma máquina autorizada
 - [ ] Tentativa de bloquear porta protegida
 - [ ] Erros (switch fora do ar, SET que falhou)
+- [ ] Artigo: arquitetura e implementação (gerente, banco, crontab, portas protegidas)
 
 ### Ter 17/11 — Teste integrado 🧪
 - [ ] Montar o cenário com servidor, máquina autorizada e máquina-alvo
@@ -96,6 +99,7 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 ### Qua 18/11 — Correções
 - [ ] Corrigir os bugs do teste integrado
 - [ ] Refinar a interface
+- [ ] Artigo: testes e resultados (dados do teste integrado de 17/11)
 
 ### Qui 19/11 — Manual do administrador
 - [ ] Cada tabela e coluna do banco
@@ -109,7 +113,8 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [ ] Capturas de tela
 
 ### Sáb 21/11 — Artigo e revisão
-- [ ] Escrever o artigo
+- [ ] Artigo: introdução, conclusão e resumo
+- [ ] Revisão final do artigo
 - [ ] Revisar manuais e README
 
 ### Dom 22/11 — Folga

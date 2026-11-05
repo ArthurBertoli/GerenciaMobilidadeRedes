@@ -250,6 +250,7 @@ const PENDENCIAS = [
   { id: "p-switch", t: "Resposta: modelo do switch do laboratório" },
   { id: "p-community", t: "Resposta: community SNMP de escrita e se o switch já aceita SET" },
   { id: "p-horarios", t: "Resposta: horários disponíveis do laboratório" },
+  { id: "p-formato", t: "Resposta: formato do artigo (modelo, ex.: SBC; número máximo de páginas)" },
 ];
 
 const SEMANAS = [
@@ -278,7 +279,8 @@ const SEMANAS = [
     { d: "2026-11-10", t: "Teste no switch real", lab: true, nota: "Depende do laboratório e da community de escrita.", tarefas: [
       ["1011a", "Rodar o gerente contra o switch"],
       ["1011b", "Ajustar versão SNMP e community"],
-      ["1011c", "Conferir a correspondência entre `ifIndex` e porta física"] ] },
+      ["1011c", "Conferir a correspondência entre `ifIndex` e porta física"],
+      ["1011d", "Artigo: fundamentação (SNMP, MIB-II, `ifAdminStatus`), à noite"] ] },
   ]},
   { n: 2, sub: "Aplicação web", dias: [
     { d: "2026-11-11", t: "Autenticação", tarefas: [
@@ -307,7 +309,8 @@ const SEMANAS = [
       ["1611b", "Switch com mais de uma sala"],
       ["1611c", "Mais de uma máquina autorizada"],
       ["1611d", "Tentativa de bloquear porta protegida"],
-      ["1611e", "Erros: switch fora do ar, SET que falhou"] ] },
+      ["1611e", "Erros: switch fora do ar, SET que falhou"],
+      ["1611f", "Artigo: arquitetura e implementação (gerente, banco, crontab, portas protegidas)"] ] },
     { d: "2026-11-17", t: "Teste integrado", lab: true, nota: "Cenário com servidor, máquina autorizada e máquina-alvo.", tarefas: [
       ["1711a", "Montar o cenário com servidor, máquina autorizada e máquina-alvo"],
       ["1711b", "Rodar todos os fluxos"],
@@ -316,7 +319,8 @@ const SEMANAS = [
   { n: 3, sub: "Documentação e entrega", dias: [
     { d: "2026-11-18", t: "Correções", tarefas: [
       ["1811a", "Corrigir os bugs do teste integrado"],
-      ["1811b", "Refinar a interface"] ] },
+      ["1811b", "Refinar a interface"],
+      ["1811c", "Artigo: testes e resultados (dados do teste integrado de 17/11)"] ] },
     { d: "2026-11-19", t: "Manual do administrador", tarefas: [
       ["1911a", "Cada tabela e coluna do banco"],
       ["1911b", "Instalação"],
@@ -327,7 +331,8 @@ const SEMANAS = [
       ["2011c", "Uma, algumas ou todas as máquinas"],
       ["2011d", "Capturas de tela"] ] },
     { d: "2026-11-21", t: "Artigo e revisão", tarefas: [
-      ["2111a", "Escrever o artigo"],
+      ["2111a", "Artigo: introdução, conclusão e resumo"],
+      ["2111c", "Revisão final do artigo"],
       ["2111b", "Revisar manuais e README"] ] },
     { d: "2026-11-22", t: "Folga", nota: "Reserva para o que atrasou.", tarefas: [
       ["2211a", "Reserva para o que atrasou"] ] },

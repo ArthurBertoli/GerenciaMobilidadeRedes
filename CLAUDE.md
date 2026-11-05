@@ -56,13 +56,14 @@ Estrutura de pastas:
 
 ## Respostas do professor
 
-- **Artigo: é exigido**, além dos manuais do administrador e do usuário (confirmado em 05/11).
+- **Artigo: é exigido**, além dos manuais do administrador e do usuário (confirmado em 05/11). É escrito aos poucos: fundamentação em 10/11, arquitetura em 16/11, testes em 18/11, introdução/conclusão e revisão em 21/11.
 
 ## Pendências com o professor (aguardando resposta)
 
 - Modelo do switch do laboratório.
 - Community SNMP de escrita e se o switch já aceita SET.
 - Horários disponíveis do laboratório.
+- Formato do artigo (modelo, ex.: SBC; número máximo de páginas).
 
 ## Ambiente
 
