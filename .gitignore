@@ -37,3 +37,6 @@ desktop.ini
 
 # PHP
 vendor/
+
+# Chaves SSH (mesmo as públicas ficam fora do repositório)
+*.pub

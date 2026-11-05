@@ -7,7 +7,7 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 ## Pendências com o professor
 
 - [x] Enviar dúvidas ao professor
-- [ ] Resposta: é exigido artigo além dos manuais?
+- [x] Resposta: é exigido artigo além dos manuais? (marcado no painel em 05/11; registrar aqui qual foi a resposta)
 - [ ] Resposta: modelo do switch do laboratório
 - [ ] Resposta: community SNMP de escrita / switch já aceita SET?
 - [ ] Resposta: horários disponíveis do laboratório
@@ -19,8 +19,8 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 ### Qui 05/11 — Dúvidas e ambiente
 - [x] Enviar dúvidas ao professor
 - [x] Criar o repositório Git
-- [ ] Preparar o Linux com Apache, PHP e MySQL
-- [ ] Instalar o JDK
+- [x] Preparar o Linux com Apache, PHP e MySQL
+- [x] Instalar o JDK
 
 ### Sex 06/11 — Estudo de SNMP 🧪
 - [ ] Revisar MIB-II (ifTable, ifIndex, ifAdminStatus, ifOperStatus)

@@ -64,4 +64,10 @@ Estrutura de pastas:
 ## Ambiente
 
 - Máquina do Arthur: Windows 10 Pro. Projeto em `C:\Users\arthu\OneDrive\Desktop\Trabalho Final OGMR` (pasta sincronizada pelo OneDrive).
-- O sistema final roda em Linux (crontab, Apache). Ambiente Linux de desenvolvimento: a definir.
+- O sistema final roda em Linux (crontab, Apache).
+- **Servidor de desenvolvimento**: VM VirtualBox "Gerente NetXMS" (Ubuntu 24.04, 4 GB RAM, disco de 12 GB). Placa 1 NAT (Internet), placa 2 host-only com IP fixo `192.168.56.10`.
+  - Acesso: `ssh ogmr-vm` (atalho em `~/.ssh/config`, chave `~/.ssh/ogmr_vm`, usuário `arthur`). O `sudo` pede senha: comandos com sudo o Arthur digita; nunca digitar senha por ele.
+  - Instalado via `scripts/instalar-servidor.sh`: Apache 2.4.58, PHP 8.3, MySQL 8.0 (root por auth_socket), phpMyAdmin (`http://192.168.56.10/phpmyadmin`), OpenJDK 21 (compilar com `--release 21` no Windows), net-snmp 5.9.4 com MIBs carregadas, cron (sem `cron.allow`/`cron.deny`, então o `www-data` pode usar crontab).
+  - O servidor NetXMS (netxmsd) de um trabalho anterior continua instalado e ativo na VM.
+  - Snapshot "antes trabalho final OGMR" = estado anterior à instalação.
+  - Na demonstração no laboratório, o servidor precisa estar na mesma rede (L2) da máquina autorizada, para descobrir o MAC via ARP: placa em modo bridge, não NAT.
