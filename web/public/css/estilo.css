@@ -1,0 +1,55 @@
+/* Controle de Acesso à Internet: estilo da interface (sem dependências externas) */
+:root {
+  --fundo: #eef1f4;
+  --superficie: #ffffff;
+  --texto: #15212c;
+  --apagado: #5a6977;
+  --linha: #d6dde4;
+  --destaque: #1d64c4;
+  --destaque-texto: #ffffff;
+  --ok: #17924c;
+  --alerta: #b4332b;
+  --alerta-fundo: #fbeceb;
+  --topo: #232c36;
+  --topo-texto: #e3e9ef;
+  --fonte: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #0e1319; --superficie: #151c24; --texto: #e3e9ef; --apagado: #8e9cab;
+    --linha: #26313d; --destaque: #5b9dff; --destaque-texto: #0b1220;
+    --ok: #35c470; --alerta: #ff8a80; --alerta-fundo: #3a1d1b; --topo: #0a0f14;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font-family: var(--fonte); font-size: 15px; line-height: 1.5; }
+.topo {
+  background: var(--topo); color: var(--topo-texto);
+  display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center;
+  padding: 12px max(16px, 4vw);
+}
+.marca { font-weight: 600; letter-spacing: .01em; }
+.sessao { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: .92rem; }
+.sessao form { margin: 0; }
+main { max-width: 960px; margin: 0 auto; padding: 28px 16px 64px; }
+.cartao { background: var(--superficie); border: 1px solid var(--linha); border-radius: 10px; padding: 24px; }
+.cartao h1 { margin: 0 0 8px; font-size: 1.5rem; }
+.contexto { color: var(--apagado); }
+.login { max-width: 400px; margin: 6vh auto 0; }
+.mensagem { max-width: 560px; margin: 6vh auto 0; }
+.formulario { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.formulario label { font-weight: 600; font-size: .9rem; margin-top: 6px; }
+input[type=text], input[type=password] {
+  font: inherit; padding: 9px 11px; border: 1px solid var(--linha); border-radius: 6px;
+  background: var(--fundo); color: var(--texto);
+}
+input:focus-visible, button:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+button {
+  font: inherit; font-weight: 600; cursor: pointer; margin-top: 14px; padding: 10px 14px;
+  border: 0; border-radius: 6px; background: var(--destaque); color: var(--destaque-texto);
+}
+.botao-link {
+  margin: 0; padding: 0; background: none; color: inherit; font-weight: 400;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.alerta { background: var(--alerta-fundo); color: var(--alerta); border-radius: 6px; padding: 8px 12px; margin: 8px 0 0; }

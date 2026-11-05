@@ -54,9 +54,9 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 ## Semana 2 — aplicação web
 
 ### Qua 11/11 — Autenticação
-- [ ] Verificar se a requisição vem da máquina autorizada (IP do cliente cruzado com o MAC cadastrado)
-- [ ] Login com senha em hash
-- [ ] Sessão PHP
+- [x] Verificar se a requisição vem da máquina autorizada (IP do cliente cruzado com o MAC cadastrado) — adiantado em 05/11 (ARP → MAC → `v_maquina`)
+- [x] Login com senha em hash — `password_verify`, CSRF, atraso em senha errada
+- [x] Sessão PHP — presa à máquina (MAC + IP), expira em 30 min; testado pelo Windows (DEV-WINDOWS-ARTHUR)
 
 ### Qui 12/11 — Tela principal
 - [ ] Listar máquinas da sala com nome, IP, MAC e porta

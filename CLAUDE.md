@@ -74,6 +74,14 @@ Estrutura de pastas:
 - Agente SNMP de TESTE na VM (`scripts/instalar-agente-teste.sh`, sudo): snmpd só em 127.0.0.1; communities `teste-leitura` (lê tudo) e `teste-escrita` (escreve SÓ no ifAdminStatus das placas falsas `teste0`/`teste1`, ifIndex 4 e 5 hoje). As placas dummy somem ao reiniciar a VM: rodar o script de novo.
 - Observado: no agente de teste o `ifOperStatus` demora alguns segundos para refletir o `down` (cache do snmpd). Status "bloqueada" vem do `ifAdminStatus`.
 
+## Interface web (PHP, desde 05/11)
+
+- **Implantação na VM:** o projeto roda em `/opt/controle-acesso` (dono arthur, grupo www-data, 2750; `.env` 640). Preparado uma vez com `sudo bash scripts/preparar-servidor-web.sh` (site Apache `controle-acesso`, DocumentRoot `web/public`; phpMyAdmin continua em `/phpmyadmin`). Atualizar a VM a partir do Windows, SEM sudo: `bash scripts/enviar-para-vm.sh` (envia arquivos do Git + `.env` + `db/*.local.sql` e recompila o gerente). A cópia antiga em `~/controle-acesso` na VM ficou obsoleta.
+- `web/public/` = o que o navegador acessa (`login.php`, `logout.php`, `index.php`, `css/`); `web/app/` = código incluído (`inicio.php`, `config.php`, `banco.php`, `log.php`, `maquina.php`, `sessao.php`, `layout.php`), inacessível pelo navegador.
+- Regra 1: `maquina.php` pega `REMOTE_ADDR`, acha o MAC em `/proc/net/arp`, normaliza para maiúsculas e busca em `v_maquina` com `autorizado = 1`. Não autorizado = 403 + log `acesso_negado`. Só IPv4.
+- Sessão presa a MAC + IP da máquina, expira em 30 min, CSRF em todo POST, logout só por POST. Log: `login`, `login_falhou`, `logout`, `acesso_negado`.
+- Máquina de desenvolvimento: o Windows do Arthur (MAC host-only `0A:00:27:00:00:0B`, IP 192.168.56.1) é autorizado na sala TESTE-F203 via `db/dev-windows.local.sql` (fora do Git). Abrir `http://192.168.56.10/` no Windows. Testes por curl usam `--resolve controle.test:80:192.168.56.10`.
+
 ## Respostas do professor
 
 - **Artigo: é exigido**, além dos manuais do administrador e do usuário (confirmado em 05/11). É escrito aos poucos: fundamentação em 10/11, arquitetura em 16/11, testes em 18/11, introdução/conclusão e revisão em 21/11.
