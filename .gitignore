@@ -40,3 +40,6 @@ vendor/
 
 # Chaves SSH (mesmo as públicas ficam fora do repositório)
 *.pub
+
+# Distribuições baixadas (o jar necessário fica em gerente-snmp/lib/)
+*-distribution*.zip

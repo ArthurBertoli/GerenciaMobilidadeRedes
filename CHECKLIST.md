@@ -25,7 +25,7 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 
 ### Sex 06/11 — Estudo de SNMP 🧪
 - [x] Revisar MIB-II (ifTable, ifIndex, ifAdminStatus, ifOperStatus) — resumo em `docs/estudo/mib2-resumo.pdf`
-- [ ] Baixar a SNMP4J do Moodle
+- [x] Baixar a SNMP4J do Moodle — versão 3.8.2, jar em `gerente-snmp/lib/`
 - [ ] Testar snmpget e snmpset no switch pela linha de comando
 
 ### Sáb 07/11 — Banco de dados
