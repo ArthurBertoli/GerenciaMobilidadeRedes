@@ -7,7 +7,7 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 ## Pendências com o professor
 
 - [x] Enviar dúvidas ao professor
-- [x] Resposta: é exigido artigo além dos manuais? (marcado no painel em 05/11; registrar aqui qual foi a resposta)
+- [x] Resposta: é exigido artigo além dos manuais? **Sim, o artigo é exigido.**
 - [ ] Resposta: modelo do switch do laboratório
 - [ ] Resposta: community SNMP de escrita / switch já aceita SET?
 - [ ] Resposta: horários disponíveis do laboratório
@@ -108,8 +108,8 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [ ] Uma, algumas ou todas as máquinas
 - [ ] Capturas de tela
 
-### Sáb 21/11 — Artigo ou revisão
-- [ ] Escrever o artigo, se exigido
+### Sáb 21/11 — Artigo e revisão
+- [ ] Escrever o artigo
 - [ ] Revisar manuais e README
 
 ### Dom 22/11 — Folga

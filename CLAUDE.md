@@ -54,9 +54,12 @@ Estrutura de pastas:
   - Manter os dois sincronizados: ao marcar algo no `CHECKLIST.md`, gravar também no banco (ferramenta `ArtifactData`). No início de cada sessão, ler a coleção `tarefas` — o que o Arthur marcou no painel conta como confirmação — e refletir no `CHECKLIST.md`.
   - Se tarefas mudarem (texto, dia), editar `docs/painel-checklist.html` e republicar na mesma URL.
 
+## Respostas do professor
+
+- **Artigo: é exigido**, além dos manuais do administrador e do usuário (confirmado em 05/11).
+
 ## Pendências com o professor (aguardando resposta)
 
-- Se é exigido um artigo além dos manuais (o enunciado diz "Além desse artigo...", mas não detalha).
 - Modelo do switch do laboratório.
 - Community SNMP de escrita e se o switch já aceita SET.
 - Horários disponíveis do laboratório.
