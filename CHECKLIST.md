@@ -29,10 +29,10 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [ ] Testar snmpget e snmpset no switch pela linha de comando
 
 ### Sáb 07/11 — Banco de dados
-- [ ] Modelar tabelas (salas, switches, portas, hosts, máquinas autorizadas, usuários, agendamentos e log)
-- [ ] Script SQL de criação
-- [ ] Dados de teste
-- [ ] Marcar portas protegidas
+- [x] Modelar tabelas (salas, switches, portas, hosts, máquinas autorizadas, usuários, agendamentos e log) — adiantado em 05/11
+- [x] Script SQL de criação — `db/01-esquema.sql` + `scripts/criar-banco.sh`
+- [x] Dados de teste — `db/02-dados-teste.sql` (tudo marcado FICTÍCIO)
+- [x] Marcar portas protegidas — `porta.tipo` + view `v_porta_protegida` (27 testes ok em `scripts/testar-banco.sh`)
 
 ### Dom 08/11 — Gerente SNMP isolado
 - [ ] Programa Java que bloqueia, desbloqueia e consulta status pelo IP do switch e ifIndex

@@ -54,6 +54,15 @@ Estrutura de pastas:
   - Manter os dois sincronizados: ao marcar algo no `CHECKLIST.md`, gravar também no banco (ferramenta `ArtifactData`). No início de cada sessão, ler a coleção `tarefas` — o que o Arthur marcou no painel conta como confirmação — e refletir no `CHECKLIST.md`.
   - Se tarefas mudarem (texto, dia), editar `docs/painel-checklist.html` e republicar na mesma URL.
 
+## Banco de dados (criado em 05/11)
+
+- Banco `controle_acesso` no MySQL da VM. Esquema em `db/01-esquema.sql` (cada coluna tem COMMENT), dados FICTÍCIOS em `db/02-dados-teste.sql` (nomes `TESTE-*`, IPs 192.0.2.x, MACs 02:00:00:…, usuário de teste `professor`), dados reais em `db/*.local.sql` (fora do Git).
+- Tabelas: `sala`, `switch_rede`, `porta` (switch + ifIndex + sala + tipo acesso/interconexao), `host` (mac único, porta única, `autorizado`), `usuario` (senha_hash), `bloqueio` (inicio/fim/estado), `bloqueio_porta`, `log_acao`.
+- Views: `v_porta_protegida` (protegida = interconexão OU host autorizado; o gerente Java DEVE consultá-la antes de todo SET) e `v_maquina` (lista da tela principal, sem communities).
+- MAC sempre em MAIÚSCULAS com `:` (CHECK no banco): o PHP precisa normalizar o MAC lido da tabela ARP antes de comparar.
+- Usuários MySQL (senhas no `.env`): `controle_app` (PHP e Java; lê tudo, escreve só bloqueio, bloqueio_porta, log_acao e usuario.ultimo_acesso) e `controle_admin` (phpMyAdmin; tudo neste banco).
+- Na VM o projeto fica em `~/controle-acesso` (cópia via scp). Criar/recriar: `sudo bash scripts/criar-banco.sh [--recriar] [--sem-teste]` (sudo: o Arthur digita a senha). Testar: `bash scripts/testar-banco.sh` (sem sudo).
+
 ## Respostas do professor
 
 - **Artigo: é exigido**, além dos manuais do administrador e do usuário (confirmado em 05/11). É escrito aos poucos: fundamentação em 10/11, arquitetura em 16/11, testes em 18/11, introdução/conclusão e revisão em 21/11.
