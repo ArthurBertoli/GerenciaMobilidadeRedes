@@ -65,9 +65,12 @@ Estrutura de pastas:
 
 ## Gerente SNMP (Java, criado em 05/11)
 
-- Código em `gerente-snmp/src/br/udesc/ogmr/gerente/` (`GerenteSnmp` = CLI, `ClienteSnmp` = SNMP4J, `StatusPorta`, `ErroSnmp`, `Json`). Compilar: `bash gerente-snmp/build.sh` (gera `gerente-snmp/dist/`, fora do Git). Executar: `gerente-snmp/gerente <comando>`.
-- Comandos: `status <ip> <ifIndex>`, `portas <ip>`, `bloquear|liberar <ip> <ifIndex> --sem-banco`; opções `-c community` (ou `GERENTE_COMMUNITY`), `-p`, `-v 1|2c`, `-t ms`, `--tentativas`, `--json`. Saída: 0 ok, 1 erro SNMP/rede, 2 uso, 3 recusado.
-- `--sem-banco` = modo direto SEM checar portas protegidas (só para testes). Na etapa 09/11 o modo normal passa a consultar `v_porta_protegida` antes de todo SET.
+- Código em `gerente-snmp/src/br/udesc/ogmr/gerente/` (`GerenteSnmp` = CLI, `ClienteSnmp` = SNMP4J, `Banco` = JDBC, `Config` = lê o `.env`, `PortaAlvo`, `StatusPorta`, `ErroSnmp`, `Json`). Libs em `gerente-snmp/lib/`: SNMP4J 3.8.2 e MySQL Connector/J 8.4.0 (baixado do Maven Central em 05/11, SHA-1 conferido). Compilar: `bash gerente-snmp/build.sh` (gera `gerente-snmp/dist/`, fora do Git). Executar: `gerente-snmp/gerente <comando>`.
+- **Modo com banco (padrão, desde 05/11):** `status|bloquear|liberar --host <nome|ip|mac|id>` / `--sala <nome|id>` / `<ip-switch> <ifIndex>`. Switch, community e ifIndex vêm do banco. Antes de todo SET consulta `v_porta_protegida`: alvo explícito protegido = recusado (saída 3); na sala, protegidas são puladas ("ignorada"). Liberar é sempre permitido. Contexto do log: `--usuario <login> --bloqueio <id> --origem web|cron|gerente --ip-cliente <ip>`. Grava em `log_acao` bloquear/liberar/recusado/falhas (status não é registrado).
+- **Modo direto:** `status <ip> <ifIndex> -c ...`, `portas <ip> -c ...`, `bloquear|liberar <ip> <ifIndex> -c ... --sem-banco` (SEM checar portas protegidas e SEM log; só para testes/laboratório).
+- Saída: 0 ok, 1 erro (SNMP/rede/banco), 2 uso incorreto, 3 recusado, 4 não encontrado. `--json` em todos os comandos (o PHP vai usar).
+- O `.env` é achado em `GERENTE_ENV`, ou na raiz do projeto deduzida do jar, ou na pasta atual.
+- Testes: `bash scripts/testar-gerente.sh` (sem sudo; exige o agente de teste) cadastra temporariamente o agente 127.0.0.1, roda 24 verificações e apaga tudo no fim.
 - Agente SNMP de TESTE na VM (`scripts/instalar-agente-teste.sh`, sudo): snmpd só em 127.0.0.1; communities `teste-leitura` (lê tudo) e `teste-escrita` (escreve SÓ no ifAdminStatus das placas falsas `teste0`/`teste1`, ifIndex 4 e 5 hoje). As placas dummy somem ao reiniciar a VM: rodar o script de novo.
 - Observado: no agente de teste o `ifOperStatus` demora alguns segundos para refletir o `down` (cache do snmpd). Status "bloqueada" vem do `ifAdminStatus`.
 

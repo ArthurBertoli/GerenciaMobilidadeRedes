@@ -39,9 +39,9 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [x] Testar pela linha de comando — contra o agente SNMP de teste da VM (GET, SET em placa falsa, erros); switch real fica para 10/11
 
 ### Seg 09/11 — Gerente integrado ao banco
-- [ ] Receber host ou sala e buscar as portas no MySQL
-- [ ] Recusar portas protegidas no próprio gerente
-- [ ] Registrar cada ação no log
+- [x] Receber host ou sala e buscar as portas no MySQL — adiantado em 05/11 (`--host`, `--sala`, `<ip> <ifIndex>`)
+- [x] Recusar portas protegidas no próprio gerente — via `v_porta_protegida` (saída 3)
+- [x] Registrar cada ação no log — `log_acao` com usuário, origem e IP (24 testes ok em `scripts/testar-gerente.sh`)
 
 ### Ter 10/11 — Teste no switch real 🧪
 - [ ] Rodar o gerente contra o switch
