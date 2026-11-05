@@ -50,6 +50,9 @@ Estrutura de pastas:
 - Senhas de usuário no banco com `password_hash` (verificação com `password_verify`).
 - O Arthur vai apresentar e responder perguntas do professor: **explicar as partes importantes** do que for implementado (por que esse OID, como funciona o agendamento, etc.).
 - `CHECKLIST.md`: marcar `- [x]` só quando a tarefa estiver realmente concluída e testada (ou o Arthur confirmar) e dizer o que foi marcado. Se algo atrasar ou mudar, avisar e propor reorganização dos dias seguintes.
+- **Painel visual do checklist** (artefato): https://claude.ai/artifact/9RpTMrocJcsxFDgxFw4RH3 — fonte em `docs/painel-checklist.html`. As tarefas ficam no HTML (ids como `0511a` = 05/11, 1ª tarefa; pendências `p-*`); o estado marcado fica no banco do artefato, coleção `tarefas`, documento `<id>` = `{feito, em}`.
+  - Manter os dois sincronizados: ao marcar algo no `CHECKLIST.md`, gravar também no banco (ferramenta `ArtifactData`). No início de cada sessão, ler a coleção `tarefas` — o que o Arthur marcou no painel conta como confirmação — e refletir no `CHECKLIST.md`.
+  - Se tarefas mudarem (texto, dia), editar `docs/painel-checklist.html` e republicar na mesma URL.
 
 ## Pendências com o professor (aguardando resposta)
 
