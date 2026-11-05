@@ -63,6 +63,14 @@ Estrutura de pastas:
 - Usuários MySQL (senhas no `.env`): `controle_app` (PHP e Java; lê tudo, escreve só bloqueio, bloqueio_porta, log_acao e usuario.ultimo_acesso) e `controle_admin` (phpMyAdmin; tudo neste banco).
 - Na VM o projeto fica em `~/controle-acesso` (cópia via scp). Criar/recriar: `sudo bash scripts/criar-banco.sh [--recriar] [--sem-teste]` (sudo: o Arthur digita a senha). Testar: `bash scripts/testar-banco.sh` (sem sudo).
 
+## Gerente SNMP (Java, criado em 05/11)
+
+- Código em `gerente-snmp/src/br/udesc/ogmr/gerente/` (`GerenteSnmp` = CLI, `ClienteSnmp` = SNMP4J, `StatusPorta`, `ErroSnmp`, `Json`). Compilar: `bash gerente-snmp/build.sh` (gera `gerente-snmp/dist/`, fora do Git). Executar: `gerente-snmp/gerente <comando>`.
+- Comandos: `status <ip> <ifIndex>`, `portas <ip>`, `bloquear|liberar <ip> <ifIndex> --sem-banco`; opções `-c community` (ou `GERENTE_COMMUNITY`), `-p`, `-v 1|2c`, `-t ms`, `--tentativas`, `--json`. Saída: 0 ok, 1 erro SNMP/rede, 2 uso, 3 recusado.
+- `--sem-banco` = modo direto SEM checar portas protegidas (só para testes). Na etapa 09/11 o modo normal passa a consultar `v_porta_protegida` antes de todo SET.
+- Agente SNMP de TESTE na VM (`scripts/instalar-agente-teste.sh`, sudo): snmpd só em 127.0.0.1; communities `teste-leitura` (lê tudo) e `teste-escrita` (escreve SÓ no ifAdminStatus das placas falsas `teste0`/`teste1`, ifIndex 4 e 5 hoje). As placas dummy somem ao reiniciar a VM: rodar o script de novo.
+- Observado: no agente de teste o `ifOperStatus` demora alguns segundos para refletir o `down` (cache do snmpd). Status "bloqueada" vem do `ifAdminStatus`.
+
 ## Respostas do professor
 
 - **Artigo: é exigido**, além dos manuais do administrador e do usuário (confirmado em 05/11). É escrito aos poucos: fundamentação em 10/11, arquitetura em 16/11, testes em 18/11, introdução/conclusão e revisão em 21/11.

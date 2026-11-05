@@ -35,8 +35,8 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [x] Marcar portas protegidas — `porta.tipo` + view `v_porta_protegida` (27 testes ok em `scripts/testar-banco.sh`)
 
 ### Dom 08/11 — Gerente SNMP isolado
-- [ ] Programa Java que bloqueia, desbloqueia e consulta status pelo IP do switch e ifIndex
-- [ ] Testar pela linha de comando
+- [x] Programa Java que bloqueia, desbloqueia e consulta status pelo IP do switch e ifIndex — adiantado em 05/11
+- [x] Testar pela linha de comando — contra o agente SNMP de teste da VM (GET, SET em placa falsa, erros); switch real fica para 10/11
 
 ### Seg 09/11 — Gerente integrado ao banco
 - [ ] Receber host ou sala e buscar as portas no MySQL

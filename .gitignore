@@ -43,3 +43,6 @@ vendor/
 
 # Distribuições baixadas (o jar necessário fica em gerente-snmp/lib/)
 *-distribution*.zip
+
+# Gerente SNMP compilado (gerado por gerente-snmp/build.sh)
+gerente-snmp/dist/
