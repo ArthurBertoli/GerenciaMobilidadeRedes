@@ -20,5 +20,6 @@ DEST="${DEST:-/opt/controle-acesso}"
 } | sort -u | while IFS= read -r f; do [[ -e "$f" ]] && printf '%s\n' "$f"; done \
   | tar czf - -T - \
   | ssh "$HOST" "set -e; tar xzf - -C '$DEST' --no-same-owner; chmod 640 '$DEST/.env';
+                 mkdir -p '$DEST/var'; chmod 2770 '$DEST/var';
                  chmod +x '$DEST'/scripts/*.sh '$DEST/gerente-snmp/gerente';
                  cd '$DEST' && bash gerente-snmp/build.sh >/dev/null && echo 'Enviado para $HOST:$DEST e gerente compilado.'"

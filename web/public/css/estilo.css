@@ -121,3 +121,11 @@ label.nome { cursor: pointer; }
 .e-ativo { background: var(--bloq-fundo); color: var(--bloq); }
 .e-agendado { background: color-mix(in srgb, var(--destaque) 15%, transparent); color: var(--destaque); }
 .e-erro { background: #fff6df; color: #7a5200; }
+
+/* ---- Agendamento ---- */
+.campos-bloqueio { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; }
+.opcao { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; cursor: pointer; font-size: .92rem; }
+.opcao input { accent-color: var(--destaque); }
+input[type=datetime-local] {
+  font: inherit; padding: 6px 8px; border: 1px solid var(--linha); border-radius: 6px; background: var(--fundo); color: var(--texto);
+}

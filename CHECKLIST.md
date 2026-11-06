@@ -69,10 +69,10 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [x] PHP chamando o gerente Java (`gerente bloquear|liberar --bloqueio <id>`)
 
 ### Sáb 14/11 — Agendamento com crontab
-- [ ] Bloqueio futuro com duração obrigatória
-- [ ] Desbloqueio automático ao fim do prazo
-- [ ] Remover a entrada do crontab após executada
-- [ ] Cancelar agendamento
+- [x] Bloqueio futuro com duração obrigatória — adiantado em 05/11 ("Agendar para"; testado com o cron real)
+- [x] Desbloqueio automático ao fim do prazo — cron disparou no minuto certo (VM em UTC, horários convertidos)
+- [x] Remover a entrada do crontab após executada — o crontab é regravado a partir do banco; faxina a cada 10 min recupera atrasos
+- [x] Cancelar agendamento
 
 ### Dom 15/11 — Atualização automática
 - [ ] Polling via AJAX

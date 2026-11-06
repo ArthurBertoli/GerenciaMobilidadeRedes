@@ -24,6 +24,8 @@ sqla() {
 }
 placa() { ssh -o BatchMode=yes "$VM" "ip -br link show $1" | awk '{print $2}'; }   # DOWN = desligada
 gerente() { ssh -o BatchMode=yes "$VM" "/opt/controle-acesso/gerente-snmp/gerente $*" >/dev/null 2>&1; }
+# quantas linhas da cópia do crontab casam com o padrão (grep básico)
+cron_linhas() { ssh -o BatchMode=yes "$VM" "grep -c '$1' /opt/controle-acesso/var/crontab-gerado.txt" ; }
 
 OK=0; FALHA=0
 ok()    { echo "  [OK]     $1"; OK=$((OK + 1)); }
@@ -39,8 +41,10 @@ mensagem() { sed -n 's/.*class="mensagem-acao[^>]*>\([^<]*\)<.*/\1/p' "$PAG"; }
 
 limpar() {
     [[ -z "${B0:-}" ]] && return
-    gerente liberar --sala DEV-LAB
-    sqla "DELETE FROM bloqueio WHERE id > $B0; DELETE FROM log_acao WHERE id > $L0;"
+    sqla "DELETE FROM bloqueio WHERE id > $B0;"
+    # liberar a sala pela tela religa as placas e regrava o crontab (como o usuário web)
+    acao --data "acao=liberar_sala" >/dev/null
+    sqla "DELETE FROM log_acao WHERE id > $L0;"
     B0=""
     echo "== Limpeza: bloqueios e log do teste removidos, placas religadas"
 }
@@ -109,6 +113,27 @@ contem "mensagem" "1 máquina(s) liberada(s)"
 confere "teste0 religada" "$(placa teste0)" "UNKNOWN"
 confere "bloqueio de 2 h ficou sem portas e foi concluído" "$(sqla "SELECT estado FROM bloqueio WHERE id = $B1")" "concluido"
 contem "nenhum bloqueio em vigor" "Nenhum bloqueio em vigor"
+confere "liberações automáticas dos bloqueios encerrados saíram do crontab" \
+    "$(cron_linhas "bloqueio=$B1:\|bloqueio=$B2:")" "0"
+
+echo "== Agendamento e cancelamento (crontab)"
+PASSADO="$(ssh -o BatchMode=yes "$VM" "TZ=America/Sao_Paulo date -d '-5 min' '+%Y-%m-%dT%H:%M'")"
+acao --data "acao=bloquear_selecionadas&hosts[]=$PC02&quando=agendar&inicio=$PASSADO&prazo=10&unidade=minutos"
+contem "início no passado é recusado" "Informe um início válido"
+acao --data "acao=bloquear_selecionadas&hosts[]=$PC02&quando=agendar&prazo=10&unidade=minutos"
+contem "agendar sem data é recusado" "Informe um início válido"
+INI="$(ssh -o BatchMode=yes "$VM" "TZ=America/Sao_Paulo date -d '+15 min' '+%Y-%m-%dT%H:%M'")"
+acao --data "acao=bloquear_selecionadas&hosts[]=$PC02&quando=agendar&inicio=$INI&prazo=10&unidade=minutos"
+contem "agendamento aceito" "Bloqueio agendado"
+B3="$(sqla "SELECT MAX(id) FROM bloqueio")"
+confere "estado" "$(sqla "SELECT estado FROM bloqueio WHERE id = $B3")" "agendado"
+confere "duas linhas no crontab (bloquear no início, liberar no fim)" "$(cron_linhas "bloqueio=$B3:")" "2"
+confere "a placa ainda não foi desligada" "$(placa teste1)" "UNKNOWN"
+contem "aparece com o botão de cancelar" "Cancelar agendamento"
+acao --data "acao=cancelar&bloqueio=$B3"
+contem "cancelado" "Agendamento cancelado"
+confere "estado após cancelar" "$(sqla "SELECT estado FROM bloqueio WHERE id = $B3")" "cancelado"
+confere "linhas saíram do crontab" "$(cron_linhas "bloqueio=$B3:")" "0"
 
 echo "== Liberar sala inteira"
 acao --data "acao=liberar_sala"

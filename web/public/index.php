@@ -23,12 +23,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $msg = ['tipo' => 'erro', 'texto' => 'A página expirou. Tente de novo.'];
     } elseif (in_array($acao, ['bloquear_selecionadas', 'bloquear_sala'], true)) {
         $minutos = prazo_em_minutos($_POST['prazo'] ?? null, $_POST['unidade'] ?? null);
+        $agendar = ($_POST['quando'] ?? 'agora') === 'agendar';
+        $inicio = $agendar ? inicio_agendado($_POST['inicio'] ?? null) : null;
         if ($minutos === null) {
             $msg = ['tipo' => 'erro', 'texto' => 'Informe o prazo do bloqueio (de 1 minuto a 30 dias). Todo bloqueio precisa de prazo.'];
+        } elseif ($agendar && $inicio === null) {
+            $msg = ['tipo' => 'erro', 'texto' => 'Informe um início válido: a partir do próximo minuto e até 30 dias à frente.'];
         } else {
             $hosts = $acao === 'bloquear_sala' ? null : ids_do_formulario($_POST['hosts'] ?? []);
-            $msg = bloquear_agora($usuario, $maquina, $hosts, $minutos);
+            $msg = bloquear($usuario, $maquina, $hosts, $minutos, $inicio);
         }
+    } elseif ($acao === 'cancelar') {
+        $msg = cancelar_agendamento($usuario, $maquina, (int) ($_POST['bloqueio'] ?? 0));
     } elseif ($acao === 'liberar_selecionadas') {
         $msg = liberar_agora($usuario, $maquina, ids_do_formulario($_POST['hosts'] ?? []));
     } elseif ($acao === 'liberar_sala') {
@@ -47,6 +53,16 @@ $mensagem = $_SESSION['mensagem'] ?? null;
 unset($_SESSION['mensagem']);
 
 // ---------------------------------------------------------------- dados
+// Se algum horário passou sem execução (servidor desligado, cron parado), resolve agora
+$atrasados = db()->query(
+    "SELECT COUNT(*) FROM bloqueio
+      WHERE (estado IN ('ativo', 'erro') AND fim <= NOW() - INTERVAL " . ATRASO_TOLERADO_MIN . " MINUTE)
+         OR (estado = 'agendado' AND inicio <= NOW() - INTERVAL " . ATRASO_TOLERADO_MIN . " MINUTE)"
+)->fetchColumn();
+if ($atrasados > 0) {
+    com_agenda(['tipo' => 'ok', 'texto' => '']);
+}
+
 $maquinas = status_da_sala((int) $maquina['sala_id']);
 $bloqueios = bloqueios_em_vigor((int) $maquina['sala_id']);
 
@@ -94,15 +110,25 @@ cabecalho('Sala ' . $maquina['sala_nome'], $usuario, $maquina);
   <input type="hidden" name="csrf" value="<?= e(token_csrf()) ?>">
 
   <div class="barra-acoes">
-    <fieldset class="prazo">
-      <legend>Prazo do bloqueio</legend>
-      <input type="number" name="prazo" id="prazo" min="1" max="43200" value="1" required aria-label="Quantidade">
-      <select name="unidade" id="unidade" aria-label="Unidade">
-        <option value="minutos">minuto(s)</option>
-        <option value="horas" selected>hora(s)</option>
-        <option value="dias">dia(s)</option>
-      </select>
-    </fieldset>
+    <div class="campos-bloqueio">
+      <fieldset class="prazo">
+        <legend>Quando</legend>
+        <label class="opcao"><input type="radio" name="quando" value="agora" checked> Agora</label>
+        <label class="opcao"><input type="radio" name="quando" value="agendar" id="quando-agendar"> Agendar para</label>
+        <input type="datetime-local" name="inicio" id="inicio" aria-label="Início do bloqueio agendado"
+               min="<?= e((new DateTimeImmutable('+1 minute'))->format('Y-m-d\TH:i')) ?>"
+               max="<?= e((new DateTimeImmutable('+30 days'))->format('Y-m-d\TH:i')) ?>">
+      </fieldset>
+      <fieldset class="prazo">
+        <legend>Prazo do bloqueio</legend>
+        <input type="number" name="prazo" id="prazo" min="1" max="43200" value="1" required aria-label="Quantidade">
+        <select name="unidade" id="unidade" aria-label="Unidade">
+          <option value="minutos">minuto(s)</option>
+          <option value="horas" selected>hora(s)</option>
+          <option value="dias">dia(s)</option>
+        </select>
+      </fieldset>
+    </div>
     <div class="botoes">
       <button type="submit" name="acao" value="bloquear_selecionadas" class="b-bloquear">Bloquear selecionadas</button>
       <button type="submit" name="acao" value="bloquear_sala" class="b-bloquear b-sala"
@@ -175,14 +201,21 @@ cabecalho('Sala ' . $maquina['sala_nome'], $usuario, $maquina);
           de <?= e(formatar_data_hora($b['inicio'])) ?> até <strong><?= e(formatar_data_hora($b['fim'])) ?></strong>
           <span class="apagado">· por <?= e($b['usuario_nome']) ?></span>
           <div class="apagado maquinas-bloqueio"><?= e($b['maquinas']) ?></div>
+          <div class="apagado maquinas-bloqueio">
+            <?= $b['estado'] === 'agendado'
+                ? 'Bloqueia sozinho às ' . e(formatar_data_hora($b['inicio'])) . ' e libera às ' . e(formatar_data_hora($b['fim'])) . ' (crontab).'
+                : 'Libera sozinho às ' . e(formatar_data_hora($b['fim'])) . ' (crontab).' ?>
+          </div>
         </div>
-        <?php if (in_array($b['estado'], ['ativo', 'erro'], true)): ?>
-          <form method="post" action="index.php">
-            <input type="hidden" name="csrf" value="<?= e(token_csrf()) ?>">
-            <input type="hidden" name="bloqueio" value="<?= e($b['id']) ?>">
+        <form method="post" action="index.php">
+          <input type="hidden" name="csrf" value="<?= e(token_csrf()) ?>">
+          <input type="hidden" name="bloqueio" value="<?= e($b['id']) ?>">
+          <?php if ($b['estado'] === 'agendado'): ?>
+            <button type="submit" name="acao" value="cancelar" class="b-liberar">Cancelar agendamento</button>
+          <?php else: ?>
             <button type="submit" name="acao" value="encerrar" class="b-liberar">Liberar agora</button>
-          </form>
-        <?php endif; ?>
+          <?php endif; ?>
+        </form>
       </li>
     <?php endforeach; ?>
     </ul>

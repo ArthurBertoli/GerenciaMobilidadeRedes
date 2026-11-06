@@ -46,3 +46,6 @@ vendor/
 
 # Gerente SNMP compilado (gerado por gerente-snmp/build.sh)
 gerente-snmp/dist/
+
+# Dados de execução no servidor (log do cron, trava e cópia do crontab)
+var/

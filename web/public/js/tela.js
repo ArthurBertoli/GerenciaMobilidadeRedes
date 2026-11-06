@@ -11,6 +11,16 @@
     });
   }
 
+  // "Agendar para": a data passa a ser obrigatória; clicar na data já marca "Agendar"
+  var inicio = document.getElementById('inicio');
+  var agendar = document.getElementById('quando-agendar');
+  if (inicio && agendar) {
+    var atualizar = function () { inicio.required = agendar.checked; };
+    document.querySelectorAll('input[name="quando"]').forEach(function (r) { r.addEventListener('change', atualizar); });
+    inicio.addEventListener('focus', function () { agendar.checked = true; atualizar(); });
+    atualizar();
+  }
+
   // Pede confirmação antes de ações sobre a sala inteira
   document.querySelectorAll('button[data-confirmar]').forEach(function (b) {
     b.addEventListener('click', function (ev) {

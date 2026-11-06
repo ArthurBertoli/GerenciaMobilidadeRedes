@@ -7,8 +7,8 @@
  *    salas enviados no formulário são ignorados).
  *  - Regra 3: máquinas protegidas nunca entram num bloqueio.
  *  - Regra 4: todo bloqueio tem prazo (minutos, horas ou dias); o fim fica
- *    gravado no bloqueio. A liberação automática no fim do prazo é feita pelo
- *    crontab (etapa de 14/11); até lá, libera-se manualmente.
+ *    gravado no bloqueio e a liberação automática é agendada no crontab
+ *    (agenda.php). Também dá para liberar manualmente antes.
  *
  * Fluxo do bloqueio imediato:
  *  1. grava o pedido em bloqueio (inicio = agora, fim = agora + prazo) e as
@@ -63,10 +63,32 @@ function maquinas_escolhidas(int $salaId, ?array $hostIds): array
 }
 
 /**
- * Bloqueio imediato. $hostIds = null: sala inteira.
+ * Início de um bloqueio agendado, a partir do campo datetime-local do formulário
+ * (ex.: 2026-11-14T14:30). null se inválido, no passado (precisa ser pelo menos
+ * no minuto seguinte, para o cron não perder o horário) ou a mais de 30 dias.
+ */
+function inicio_agendado(mixed $texto): ?DateTimeImmutable
+{
+    if (!is_string($texto)) {
+        return null;
+    }
+    $d = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $texto);
+    if ($d === false) {
+        return null;
+    }
+    $agora = new DateTimeImmutable('now');
+    $proximoMinuto = $agora->setTime((int) $agora->format('H'), (int) $agora->format('i'))->modify('+1 minute');
+    if ($d < $proximoMinuto || $d > $agora->modify('+30 days')) {
+        return null;
+    }
+    return $d;
+}
+
+/**
+ * Bloqueio imediato ($inicio = null) ou agendado. $hostIds = null: sala inteira.
  * Devolve ['tipo' => 'ok'|'aviso'|'erro', 'texto' => mensagem para a tela].
  */
-function bloquear_agora(array $usuario, array $maquina, ?array $hostIds, int $minutos): array
+function bloquear(array $usuario, array $maquina, ?array $hostIds, int $minutos, ?DateTimeImmutable $inicio = null): array
 {
     $escolhidas = maquinas_escolhidas((int) $maquina['sala_id'], $hostIds);
     $bloqueaveis = array_values(array_filter($escolhidas, fn ($m) => !$m['protegida']));
@@ -77,8 +99,19 @@ function bloquear_agora(array $usuario, array $maquina, ?array $hostIds, int $mi
             : 'As máquinas selecionadas são protegidas e não podem ser bloqueadas.'];
     }
 
-    $inicio = new DateTimeImmutable('now');
-    $fim = $inicio->modify("+$minutos minutes");
+    $agendado = $inicio !== null;
+    if (!$agendado) {
+        $inicio = new DateTimeImmutable('now');
+        // O cron trabalha em minutos: o fim é arredondado para o minuto seguinte
+        // (o bloqueio dura no máximo alguns segundos a mais, nunca a menos).
+        $fim = $inicio->modify("+$minutos minutes");
+        if ((int) $fim->format('s') > 0) {
+            $fim = $fim->setTime((int) $fim->format('H'), (int) $fim->format('i'))->modify('+1 minute');
+        }
+    } else {
+        $fim = $inicio->modify("+$minutos minutes");
+    }
+    $tipo = ($agendado ? 'agendado' : 'imediato') . ($hostIds === null ? ': sala inteira' : '');
     $pdo = db();
     $pdo->beginTransaction();
     try {
@@ -87,7 +120,7 @@ function bloquear_agora(array $usuario, array $maquina, ?array $hostIds, int $mi
              VALUES (?, ?, ?, ?, \'agendado\', ?)'
         )->execute([
             $usuario['id'], $maquina['sala_id'], $inicio->format('Y-m-d H:i:s'), $fim->format('Y-m-d H:i:s'),
-            $hostIds === null ? 'imediato: sala inteira' : 'imediato',
+            $tipo,
         ]);
         $bloqueioId = (int) $pdo->lastInsertId();
         $ins = $pdo->prepare('INSERT INTO bloqueio_porta (bloqueio_id, porta_id) VALUES (?, ?)');
@@ -100,12 +133,45 @@ function bloquear_agora(array $usuario, array $maquina, ?array $hostIds, int $mi
         throw $e;
     }
 
-    $r = executar_gerente(['bloquear', '--bloqueio', $bloqueioId, '--usuario', $usuario['login'],
-        '--origem', 'web', '--ip-cliente', $maquina['ip_cliente']]);
-    $ate = 'até ' . formatar_data_hora($fim);
-    $msg = resumo_gerente($r, 'bloqueada(s)', $ate);
+    if ($agendado) {
+        registrar_log('agendar', true, sprintf('bloqueio %d agendado: %d máquina(s), de %s até %s',
+            $bloqueioId, count($bloqueaveis), $inicio->format('d/m H:i'), $fim->format('d/m H:i')),
+            $usuario['id'], 'web', $bloqueioId);
+        $msg = ['tipo' => 'ok', 'texto' => sprintf('Bloqueio agendado: %d máquina(s), de %s até %s.',
+            count($bloqueaveis), formatar_data_hora($inicio), formatar_data_hora($fim))];
+    } else {
+        $r = executar_gerente(['bloquear', '--bloqueio', $bloqueioId, '--usuario', $usuario['login'],
+            '--origem', 'web', '--ip-cliente', $maquina['ip_cliente']]);
+        $msg = resumo_gerente($r, 'bloqueada(s)', 'até ' . formatar_data_hora($fim));
+    }
     if ($protegidas > 0) {
         $msg['texto'] .= " $protegidas protegida(s) não entraram no bloqueio.";
+    }
+    // Põe no crontab a liberação automática no fim (e, se agendado, o início)
+    return com_agenda($msg);
+}
+
+/** Cancela um bloqueio AGENDADO (que ainda não começou) da sala. */
+function cancelar_agendamento(array $usuario, array $maquina, int $bloqueioId): array
+{
+    $st = db()->prepare("UPDATE bloqueio SET estado = 'cancelado' WHERE id = ? AND sala_id = ? AND estado = 'agendado'");
+    $st->execute([$bloqueioId, $maquina['sala_id']]);
+    if ($st->rowCount() === 0) {
+        return ['tipo' => 'erro', 'texto' => 'Esse agendamento não existe nesta sala ou já começou.'];
+    }
+    registrar_log('cancelar', true, "bloqueio $bloqueioId cancelado antes de começar", $usuario['id'], 'web', $bloqueioId);
+    return com_agenda(['tipo' => 'ok', 'texto' => 'Agendamento cancelado.']);
+}
+
+/** Regrava o crontab depois de uma mudança; se falhar, avisa sem desfazer o que já foi feito. */
+function com_agenda(array $msg): array
+{
+    try {
+        sincronizar_agenda();
+    } catch (Throwable $e) {
+        error_log('[controle-acesso] falha ao atualizar o crontab: ' . $e->getMessage());
+        $msg['tipo'] = 'aviso';
+        $msg['texto'] .= ' ATENÇÃO: não foi possível atualizar o agendamento automático (crontab); avise o administrador.';
     }
     return $msg;
 }
@@ -142,7 +208,7 @@ function liberar_agora(array $usuario, array $maquina, ?array $hostIds): array
     if ($liberadas !== []) {
         retirar_portas_dos_bloqueios($salaId, $liberadas);
     }
-    return resumo_gerente($r, 'liberada(s)', '');
+    return com_agenda(resumo_gerente($r, 'liberada(s)', ''));
 }
 
 /** Encerra (libera) um bloqueio ativo da sala pelo id. */
@@ -156,7 +222,7 @@ function encerrar_bloqueio(array $usuario, array $maquina, int $bloqueioId): arr
     }
     $r = executar_gerente(['liberar', '--bloqueio', $bloqueioId, '--usuario', $usuario['login'],
         '--origem', 'web', '--ip-cliente', $maquina['ip_cliente']]);
-    return resumo_gerente($r, 'liberada(s)', '');
+    return com_agenda(resumo_gerente($r, 'liberada(s)', ''));
 }
 
 function retirar_portas_dos_bloqueios(int $salaId, array $portasLiberadas): void

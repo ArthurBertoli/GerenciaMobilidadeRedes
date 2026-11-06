@@ -102,7 +102,8 @@ public final class GerenteSnmp {
                 return falhaGeral(op, "NAO_ENCONTRADO", "bloqueio não encontrado: " + op.bloqueio, SAIDA_NAO_ENCONTRADO);
             }
             boolean encerrado = estado.equals("cancelado") || estado.equals("concluido");
-            if ((op.comando.equals("bloquear") && encerrado) || (op.comando.equals("liberar") && estado.equals("cancelado"))) {
+            // Bloqueio já encerrado: nada a fazer (ex.: o cron disparou depois de um "Liberar agora").
+            if (encerrado && !op.comando.equals("status")) {
                 banco.registrar(op.origem, "recusado", false, op.comando + " do bloqueio " + op.bloqueio
                         + ": o bloqueio está " + estado, banco.usuarioId(op.usuario), op.bloqueio, null, op.ipCliente);
                 return falhaGeral(op, "RECUSADO", "o bloqueio " + op.bloqueio + " está " + estado + "; nada foi feito",
