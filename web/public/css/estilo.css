@@ -82,3 +82,42 @@ table.maquinas { width: 100%; border-collapse: collapse; font-size: .93rem; }
 .st-sem_resposta, .st-erro { background: var(--neutro-fundo); color: var(--apagado); cursor: help; }
 .maquinas td.porta-switch { white-space: normal; min-width: 180px; }
 .maquinas th, .maquinas td { padding: 10px 12px; }
+
+/* ---- Ações (bloquear/liberar) ---- */
+.barra-acoes { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; justify-content: space-between;
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+.prazo { border: 0; margin: 0; padding: 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.prazo legend { font-size: .8rem; font-weight: 600; color: var(--apagado); text-transform: uppercase; letter-spacing: .04em; padding: 0; margin-bottom: 4px; }
+.prazo input[type=number] { width: 84px; }
+input[type=number], select {
+  font: inherit; padding: 7px 9px; border: 1px solid var(--linha); border-radius: 6px; background: var(--fundo); color: var(--texto);
+}
+.botoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.botoes button, .lista-bloqueios button { margin: 0; padding: 8px 12px; font-size: .9rem; }
+.b-bloquear { background: var(--bloq); color: #fff; }
+.b-liberar { background: transparent; color: var(--ok); box-shadow: inset 0 0 0 1.5px var(--ok); }
+.separador { width: 1px; align-self: stretch; background: var(--linha); margin: 0 4px; }
+button:disabled { opacity: .55; cursor: progress; }
+.col-sel { width: 36px; text-align: center !important; }
+.col-sel input { width: 17px; height: 17px; accent-color: var(--destaque); cursor: pointer; }
+label.nome { cursor: pointer; }
+.dica { font-size: .85rem; color: var(--apagado); margin: 8px 2px 0; }
+.mensagem-acao { border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; font-weight: 500; }
+.m-ok { background: var(--lib-fundo); color: var(--ok); }
+.m-aviso { background: #fff6df; color: #7a5200; }
+.m-erro { background: var(--bloq-fundo); color: var(--bloq); }
+@media (prefers-color-scheme: dark) { .m-aviso { background: #3a2f12; color: #f0c674; } }
+
+/* ---- Bloqueios em vigor ---- */
+.bloqueios { margin-top: 28px; }
+.bloqueios h2 { font-size: 1.15rem; margin: 0 0 8px; }
+.lista-bloqueios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lista-bloqueios li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: 10px; padding: 10px 14px; }
+.lista-bloqueios form { margin: 0; }
+.maquinas-bloqueio { font-size: .85rem; margin-top: 2px; }
+.estado { display: inline-block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  padding: 1px 8px; border-radius: 999px; margin-right: 6px; }
+.e-ativo { background: var(--bloq-fundo); color: var(--bloq); }
+.e-agendado { background: color-mix(in srgb, var(--destaque) 15%, transparent); color: var(--destaque); }
+.e-erro { background: #fff6df; color: #7a5200; }

@@ -79,9 +79,37 @@ public final class GerenteSnmp {
     private static int comBanco(ClienteSnmp cliente, Banco banco, Opcoes op) throws SQLException {
         List<PortaAlvo> portas;
         String alvoDescricao;
-        if (op.host != null) {
-            portas = banco.portasDoHost(op.host);
-            alvoDescricao = "host " + op.host;
+        // --bloqueio sozinho = alvo (as portas daquele bloqueio; é o que o crontab usa).
+        // Junto com --host/--sala/porta, --bloqueio é só contexto para o log.
+        boolean alvoBloqueio = op.alvoEhBloqueio();
+        if (!op.hosts.isEmpty()) {
+            portas = new ArrayList<>();
+            for (String h : op.hosts) {
+                List<PortaAlvo> doHost = banco.portasDoHost(h);
+                if (doHost.isEmpty()) {
+                    return falhaGeral(op, "NAO_ENCONTRADO", "máquina não encontrada no cadastro: " + h, SAIDA_NAO_ENCONTRADO);
+                }
+                for (PortaAlvo p : doHost) {
+                    if (portas.stream().noneMatch(x -> x.portaId() == p.portaId())) {
+                        portas.add(p);
+                    }
+                }
+            }
+            alvoDescricao = op.hosts.size() == 1 ? "host " + op.hosts.get(0) : op.hosts.size() + " máquinas";
+        } else if (alvoBloqueio) {
+            String estado = banco.estadoBloqueio(op.bloqueio);
+            if (estado == null) {
+                return falhaGeral(op, "NAO_ENCONTRADO", "bloqueio não encontrado: " + op.bloqueio, SAIDA_NAO_ENCONTRADO);
+            }
+            boolean encerrado = estado.equals("cancelado") || estado.equals("concluido");
+            if ((op.comando.equals("bloquear") && encerrado) || (op.comando.equals("liberar") && estado.equals("cancelado"))) {
+                banco.registrar(op.origem, "recusado", false, op.comando + " do bloqueio " + op.bloqueio
+                        + ": o bloqueio está " + estado, banco.usuarioId(op.usuario), op.bloqueio, null, op.ipCliente);
+                return falhaGeral(op, "RECUSADO", "o bloqueio " + op.bloqueio + " está " + estado + "; nada foi feito",
+                        SAIDA_RECUSADO);
+            }
+            portas = banco.portasDoBloqueio(op.bloqueio);
+            alvoDescricao = "bloqueio " + op.bloqueio;
         } else if (op.sala != null) {
             portas = banco.portasDaSala(op.sala);
             alvoDescricao = "sala " + op.sala;
@@ -107,6 +135,9 @@ public final class GerenteSnmp {
         // Switch que já não respondeu nesta execução: não insiste nas outras portas dele
         // (uma sala com 20 máquinas num switch fora do ar levaria 20 timeouts).
         Set<String> foraDoAr = new HashSet<>();
+        // Fim de um bloqueio: portas ainda cobertas por outro bloqueio ativo continuam desligadas.
+        Set<Integer> cobertas = alvoBloqueio && op.comando.equals("liberar")
+                ? banco.portasCobertasPorOutros(op.bloqueio) : Set.of();
 
         for (PortaAlvo p : portas) {
             Map<String, Object> r = new LinkedHashMap<>();
@@ -143,6 +174,22 @@ public final class GerenteSnmp {
 
             // bloquear / liberar
             int valor = op.comando.equals("bloquear") ? StatusPorta.DOWN : StatusPorta.UP;
+            if (cobertas.contains(p.portaId())) {
+                r.put("resultado", "ignorada");
+                r.put("mensagem", "continua bloqueada: está em outro bloqueio ativo");
+                ignoradas++;
+                resultados.add(r);
+                continue;
+            }
+            // Sala inteira: as protegidas ficam de fora nos DOIS sentidos. Nunca são desligadas
+            // por nós, então não há o que religar, e não mandamos SET à toa para o uplink.
+            if (op.sala != null && p.protegida() && valor == StatusPorta.UP) {
+                r.put("resultado", "ignorada");
+                r.put("mensagem", "porta protegida: " + p.motivo());
+                ignoradas++;
+                resultados.add(r);
+                continue;
+            }
             String motivoRecusa = null;
             if (p.protegida() && valor == StatusPorta.DOWN) {
                 motivoRecusa = "porta protegida: " + p.motivo();
@@ -189,6 +236,15 @@ public final class GerenteSnmp {
                 erros++;
             }
             resultados.add(r);
+        }
+
+        // Bloqueio executado pelo seu id (web ou crontab): atualiza o estado dele no banco.
+        if (alvoBloqueio && !op.comando.equals("status")) {
+            if (op.comando.equals("bloquear")) {
+                banco.atualizarBloqueio(op.bloqueio, erros + recusadas > 0 ? "erro" : "ativo", false);
+            } else {
+                banco.atualizarBloqueio(op.bloqueio, erros > 0 ? "erro" : "concluido", erros == 0);
+            }
         }
 
         int saida = erros > 0 ? SAIDA_ERRO : recusadas > 0 ? SAIDA_RECUSADO : SAIDA_OK;
@@ -350,8 +406,11 @@ public final class GerenteSnmp {
         if (op.ifIndex > 0) {
             m.put("ifIndex", op.ifIndex);
         }
-        if (op.host != null) {
-            m.put("host", op.host);
+        if (!op.hosts.isEmpty()) {
+            m.put("hosts", new ArrayList<Object>(op.hosts));
+        }
+        if (op.bloqueio != null) {
+            m.put("bloqueio", op.bloqueio);
         }
         if (op.sala != null) {
             m.put("sala", op.sala);
@@ -371,11 +430,15 @@ public final class GerenteSnmp {
             Gerente SNMP: controle de acesso por porta de switch (ifAdminStatus, MIB-II)
 
             Modo com banco (padrão): verifica portas protegidas e grava no log
-              gerente status   --host <nome|ip|mac|id> | --sala <nome|id> | <ip-switch> <ifIndex>
-              gerente bloquear --host ... | --sala ... | <ip-switch> <ifIndex>   [contexto]
-              gerente liberar  --host ... | --sala ... | <ip-switch> <ifIndex>   [contexto]
-              Contexto para o log: --usuario <login>  --bloqueio <id>
-                                   --origem web|cron|gerente  --ip-cliente <ip>
+              gerente status|bloquear|liberar <alvo> [contexto]
+              Alvos (um tipo por vez):
+                --host <nome|ip|mac|id>   uma máquina (repita --host para várias)
+                --sala <nome|id>          todas as máquinas da sala (protegidas são puladas)
+                <ip-switch> <ifIndex>     uma porta cadastrada
+                --bloqueio <id>           as portas de um bloqueio cadastrado (usado pelo crontab);
+                                          atualiza o estado dele: bloquear -> ativo, liberar -> concluido
+              Contexto para o log: --usuario <login>  --origem web|cron|gerente  --ip-cliente <ip>
+                                   (--bloqueio junto com outro alvo = só contexto)
 
             Modo direto (testes; SEM banco, SEM verificação de portas protegidas, SEM log)
               gerente status   <ip-switch> <ifIndex> -c <community>
@@ -395,7 +458,7 @@ public final class GerenteSnmp {
         String comando;
         String ip;
         int ifIndex;
-        String host;
+        final List<String> hosts = new ArrayList<>();
         String sala;
         String community;
         int porta = 161;
@@ -412,7 +475,12 @@ public final class GerenteSnmp {
         /** Modo direto: --sem-banco, ou consulta com -c (leitura direta não precisa de cadastro). */
         boolean direto() {
             return semBanco || comando.equals("portas") || (community != null && comando.equals("status")
-                    && host == null && sala == null);
+                    && hosts.isEmpty() && sala == null && bloqueio == null);
+        }
+
+        /** --bloqueio sem nenhum outro alvo: age sobre as portas daquele bloqueio. */
+        boolean alvoEhBloqueio() {
+            return bloqueio != null && hosts.isEmpty() && sala == null && ip == null;
         }
 
         static Opcoes ler(String[] args) {
@@ -433,7 +501,7 @@ public final class GerenteSnmp {
                     case "--tentativas" -> op.tentativas = numero(valor(args, ++i, a), a, 0, 10);
                     case "--json" -> op.json = true;
                     case "--sem-banco" -> op.semBanco = true;
-                    case "--host" -> op.host = valor(args, ++i, a);
+                    case "--host" -> op.hosts.add(valor(args, ++i, a));
                     case "--sala" -> op.sala = valor(args, ++i, a);
                     case "--usuario" -> op.usuario = valor(args, ++i, a);
                     case "--bloqueio" -> op.bloqueio = numero(valor(args, ++i, a), a, 1, Integer.MAX_VALUE);
@@ -464,14 +532,15 @@ public final class GerenteSnmp {
                 op.community = System.getenv("GERENTE_COMMUNITY");
             }
 
-            int alvos = (op.host != null ? 1 : 0) + (op.sala != null ? 1 : 0) + (pos.size() > 1 ? 1 : 0);
+            int alvos = (op.hosts.isEmpty() ? 0 : 1) + (op.sala != null ? 1 : 0) + (pos.size() > 1 ? 1 : 0);
             if (op.comando.equals("portas")) {
-                if (pos.size() != 2 || op.host != null || op.sala != null) {
+                if (pos.size() != 2 || !op.hosts.isEmpty() || op.sala != null) {
                     throw new IllegalArgumentException("o comando 'portas' espera <ip-switch>");
                 }
                 op.ip = pos.get(1);
-            } else if (alvos != 1) {
-                throw new IllegalArgumentException("informe UM alvo: --host, --sala ou <ip-switch> <ifIndex>");
+            } else if (alvos > 1 || (alvos == 0 && op.bloqueio == null)) {
+                throw new IllegalArgumentException(
+                        "informe UM tipo de alvo: --host, --sala, <ip-switch> <ifIndex> ou --bloqueio");
             } else if (pos.size() > 1) {
                 if (pos.size() != 3) {
                     throw new IllegalArgumentException("esperado <ip-switch> <ifIndex>");
@@ -480,8 +549,8 @@ public final class GerenteSnmp {
                 op.ifIndex = numero(pos.get(2), "ifIndex", 1, Integer.MAX_VALUE);
             }
 
-            if (op.semBanco && (op.host != null || op.sala != null)) {
-                throw new IllegalArgumentException("--host e --sala precisam do banco; não use --sem-banco");
+            if (op.semBanco && (!op.hosts.isEmpty() || op.sala != null || op.bloqueio != null)) {
+                throw new IllegalArgumentException("--host, --sala e --bloqueio precisam do banco; não use --sem-banco");
             }
             if (op.direto() && (op.community == null || op.community.isEmpty())) {
                 throw new IllegalArgumentException("no modo direto, informe a community (-c) ou GERENTE_COMMUNITY");

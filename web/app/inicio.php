@@ -19,6 +19,7 @@ require __DIR__ . '/maquina.php';
 require __DIR__ . '/sessao.php';
 require __DIR__ . '/layout.php';
 require __DIR__ . '/gerente.php';
+require __DIR__ . '/acoes.php';
 
 // Cabeçalhos de segurança: sem iframes de outros sites, sem adivinhar tipo
 // de arquivo, sem scripts/estilos de fora do próprio servidor.

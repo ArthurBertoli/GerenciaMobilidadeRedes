@@ -103,19 +103,19 @@ echo "== Sala inteira (--sala)"
 espera "bloquear sala: 1 ok, protegida ignorada" 0 '"ignoradas":1' bloquear --sala TESTE-AGENTE --usuario professor --json
 confere "teste0 (aluno) desligada"   "$(estado teste0)" "DOWN"
 confere "teste1 (autorizada) ligada" "$(estado teste1)" "UNKNOWN"
-# liberar religa todas as portas da sala, inclusive a autorizada (religar é sempre seguro)
-espera "liberar sala (2 portas)"     0 '"ok":2' liberar --sala TESTE-AGENTE --json
+# liberar a sala também pula a protegida (não mandamos SET à toa para portas protegidas)
+espera "liberar sala: 1 ok, protegida pulada" 0 '"ok":1,"recusadas":0,"ignoradas":1' liberar --sala TESTE-AGENTE --json
 confere "teste0 religada"            "$(estado teste0)" "UNKNOWN"
 
 echo "== Erros"
-espera "host inexistente"            4 "não encontrado" bloquear --host NAO-EXISTE
+espera "host inexistente"            4 "NAO_ENCONTRADO" bloquear --host NAO-EXISTE
 espera "sala inexistente"            4 "não cadastrada" bloquear --sala NAO-EXISTE
 espera "-c no modo com banco"        2 "vem do cadastro" bloquear localhost "$I0" -c teste-escrita
 espera "switch fora do ar (fictício)" 1 "SEM_RESPOSTA" bloquear --host TESTE-F203-PC01 -t 300 --tentativas 0 --json
 espera "status de sala com switches fora do ar" 1 '"erros":3' status --sala TESTE-F204 -t 300 --tentativas 0 --json
 
 echo "== Log (log_acao)"
-confere "bloqueios/liberações com sucesso" "$(sqla "SELECT COUNT(*) FROM log_acao WHERE id > $LOG0 AND acao IN ('bloquear','liberar') AND sucesso = 1")" "5"
+confere "bloqueios/liberações com sucesso" "$(sqla "SELECT COUNT(*) FROM log_acao WHERE id > $LOG0 AND acao IN ('bloquear','liberar') AND sucesso = 1")" "4"
 confere "recusas registradas"              "$(sqla "SELECT COUNT(*) FROM log_acao WHERE id > $LOG0 AND acao = 'recusado'")" "2"
 confere "falha de SNMP registrada"         "$(sqla "SELECT COUNT(*) FROM log_acao WHERE id > $LOG0 AND sucesso = 0 AND acao = 'bloquear'")" "1"
 confere "contexto do 1º bloqueio (origem, usuário, IP)" \

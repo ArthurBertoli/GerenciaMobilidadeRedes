@@ -8,8 +8,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Acesso ao banco de configuração (MySQL) pelo gerente.
@@ -48,7 +50,13 @@ final class Banco implements AutoCloseable {
         String url = "jdbc:mysql://" + c.obter("DB_HOST", "localhost") + ":" + c.obter("DB_PORT", "3306")
                 + "/" + c.obter("DB_NAME")
                 + "?characterEncoding=UTF-8&connectTimeout=5000&socketTimeout=10000";
-        return new Banco(DriverManager.getConnection(url, c.obter("DB_USER"), c.obter("DB_PASS")));
+        Connection conexao = DriverManager.getConnection(url, c.obter("DB_USER"), c.obter("DB_PASS"));
+        // Mesmo fuso do PHP: NOW() e os horários de início/fim dos bloqueios ficam no horário local
+        try (PreparedStatement ps = conexao.prepareStatement("SET time_zone = ?")) {
+            ps.setString(1, c.obter("DB_FUSO", "-03:00"));
+            ps.execute();
+        }
+        return new Banco(conexao);
     }
 
     /**
@@ -88,6 +96,58 @@ final class Banco implements AutoCloseable {
     /** Uma porta pelo IP do switch e ifIndex; lista vazia se não estiver cadastrada. */
     List<PortaAlvo> portaPorSwitch(String ipSwitch, int ifIndex) throws SQLException {
         return consultar(SELECT_PORTA + " WHERE sw.ip = ? AND p.if_index = ?", ipSwitch, ifIndex);
+    }
+
+    /** As portas de um bloqueio cadastrado (bloqueio_porta). */
+    List<PortaAlvo> portasDoBloqueio(int bloqueioId) throws SQLException {
+        return consultar(SELECT_PORTA
+                + " JOIN bloqueio_porta bp ON bp.porta_id = p.id WHERE bp.bloqueio_id = ? ORDER BY sw.nome, p.if_index",
+                bloqueioId);
+    }
+
+    /**
+     * Portas deste bloqueio que também estão em OUTRO bloqueio ativo. No fim deste
+     * bloqueio elas não podem ser religadas: o outro ainda está valendo.
+     */
+    Set<Integer> portasCobertasPorOutros(int bloqueioId) throws SQLException {
+        String sql = """
+                SELECT DISTINCT bp.porta_id
+                  FROM bloqueio_porta bp
+                  JOIN bloqueio_porta outra ON outra.porta_id = bp.porta_id AND outra.bloqueio_id <> bp.bloqueio_id
+                  JOIN bloqueio b ON b.id = outra.bloqueio_id AND b.estado = 'ativo'
+                 WHERE bp.bloqueio_id = ?""";
+        Set<Integer> portas = new HashSet<>();
+        try (PreparedStatement ps = conexao.prepareStatement(sql)) {
+            ps.setInt(1, bloqueioId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    portas.add(rs.getInt(1));
+                }
+            }
+        }
+        return portas;
+    }
+
+    /** Estado atual do bloqueio (agendado, ativo, concluido, cancelado, erro) ou null se não existir. */
+    String estadoBloqueio(int bloqueioId) throws SQLException {
+        try (PreparedStatement ps = conexao.prepareStatement("SELECT estado FROM bloqueio WHERE id = ?")) {
+            ps.setInt(1, bloqueioId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
+    }
+
+    /** Muda o estado do bloqueio; com liberado = true grava também liberado_em = agora. */
+    void atualizarBloqueio(int bloqueioId, String estado, boolean liberado) throws SQLException {
+        String sql = liberado
+                ? "UPDATE bloqueio SET estado = ?, liberado_em = NOW() WHERE id = ?"
+                : "UPDATE bloqueio SET estado = ? WHERE id = ?";
+        try (PreparedStatement ps = conexao.prepareStatement(sql)) {
+            ps.setString(1, estado);
+            ps.setInt(2, bloqueioId);
+            ps.executeUpdate();
+        }
     }
 
     /** id do usuário pelo login (para o log); null se não existir. */

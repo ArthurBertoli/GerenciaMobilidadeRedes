@@ -20,6 +20,9 @@ function db(): PDO
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
         ]);
+        // Horário local (o servidor pode estar em UTC): NOW() no MySQL = horário do PHP e do gerente.
+        // Offset fixo porque o Brasil não tem mais horário de verão.
+        $pdo->prepare('SET time_zone = ?')->execute([config('DB_FUSO', '-03:00')]);
     }
     return $pdo;
 }

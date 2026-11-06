@@ -63,10 +63,10 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [x] Status de cada uma via SNMP GET — pelo gerente Java; testado com a sala DEV-LAB (agente da VM)
 
 ### Sex 13/11 — Bloqueio imediato
-- [ ] Uma máquina
-- [ ] Várias selecionadas
-- [ ] Sala inteira com um clique
-- [ ] PHP chamando o gerente Java
+- [x] Uma máquina — adiantado em 05/11 (prazo obrigatório; 31 testes ok em `scripts/testar-web.sh`)
+- [x] Várias selecionadas
+- [x] Sala inteira com um clique (protegidas ficam de fora)
+- [x] PHP chamando o gerente Java (`gerente bloquear|liberar --bloqueio <id>`)
 
 ### Sáb 14/11 — Agendamento com crontab
 - [ ] Bloqueio futuro com duração obrigatória
