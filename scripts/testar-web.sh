@@ -88,6 +88,10 @@ B1="$(sqla "SELECT MAX(id) FROM bloqueio")"
 confere "estado do bloqueio" "$(sqla "SELECT estado FROM bloqueio WHERE id = $B1")" "ativo"
 confere "prazo gravado (minutos)" "$(sqla "SELECT TIMESTAMPDIFF(MINUTE, inicio, fim) FROM bloqueio WHERE id = $B1")" "120"
 confere "início gravado no horário local (diferença < 2 min)" "$(sqla "SET time_zone = '-03:00'; SELECT ABS(TIMESTAMPDIFF(SECOND, inicio, NOW())) < 120 FROM bloqueio WHERE id = $B1")" "1"
+c -o "$PAG" "$U/api/status.php"
+contem "API de atualização: porta bloqueada" '"status":"bloqueada","rotulo":"Bloqueada"'
+contem "API de atualização: bloqueio ativo na lista" '"estado":"ativo"'
+contem "API de atualização: contagem" '"bloqueada":1'
 confere "log do bloqueio (web, professor)" \
     "$(sqla "SELECT CONCAT(l.origem,' ',u.login) FROM log_acao l JOIN usuario u ON u.id=l.usuario_id WHERE l.bloqueio_id=$B1 AND l.acao='bloquear' AND l.sucesso=1")" \
     "web professor"

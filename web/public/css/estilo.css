@@ -129,3 +129,13 @@ label.nome { cursor: pointer; }
 input[type=datetime-local] {
   font: inherit; padding: 6px 8px; border: 1px solid var(--linha); border-radius: 6px; background: var(--fundo); color: var(--texto);
 }
+
+/* ---- Ícones de porta e atualização automática ---- */
+.simbolos { position: absolute; width: 0; height: 0; overflow: hidden; }
+.status { display: inline-flex; align-items: center; gap: 5px; }
+.icone-porta { width: 18px; height: 18px; flex: none; }
+.situacao { color: var(--apagado); }
+.situacao.erro { color: var(--bloq); font-weight: 600; }
+.maquinas tr.mudou td { animation: destaque 1.6s ease-out; }
+@keyframes destaque { from { background: color-mix(in srgb, var(--destaque) 22%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .maquinas tr.mudou td { animation: none; } }

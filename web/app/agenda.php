@@ -150,6 +150,27 @@ function executar_atrasados(): array
     return $feito;
 }
 
+/**
+ * Chamado ao abrir a tela e a cada atualização automática: se algum horário
+ * passou sem execução (servidor desligado, cron parado), resolve agora.
+ * A consulta é barata; a sincronização só roda quando há atraso de fato.
+ */
+function resolver_atrasados(): void
+{
+    $atrasados = db()->query(
+        "SELECT COUNT(*) FROM bloqueio
+          WHERE (estado IN ('ativo', 'erro') AND fim <= NOW() - INTERVAL " . ATRASO_TOLERADO_MIN . " MINUTE)
+             OR (estado = 'agendado' AND inicio <= NOW() - INTERVAL " . ATRASO_TOLERADO_MIN . " MINUTE)"
+    )->fetchColumn();
+    if ($atrasados > 0) {
+        try {
+            sincronizar_agenda();
+        } catch (Throwable $e) {
+            error_log('[controle-acesso] falha ao resolver atrasos: ' . $e->getMessage());
+        }
+    }
+}
+
 /** Linhas do crontab do usuário atual (vazio se ainda não houver crontab). */
 function ler_crontab(): array
 {

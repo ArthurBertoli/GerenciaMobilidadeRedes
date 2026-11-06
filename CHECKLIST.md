@@ -75,9 +75,9 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [x] Cancelar agendamento
 
 ### Dom 15/11 — Atualização automática
-- [ ] Polling via AJAX
-- [ ] Ícones de porta aberta ou fechada
-- [ ] Lista de agendamentos pendentes
+- [x] Polling via AJAX — adiantado em 05/11 (a cada 5 s; pausa com a aba escondida; conferido no Edge do Arthur)
+- [x] Ícones de porta aberta ou fechada — SVG de conector RJ45 (aberta, fechada com X, tracejada = sem resposta)
+- [x] Lista de agendamentos pendentes — "Bloqueios ativos e agendados", atualizada sozinha
 
 ### Seg 16/11 — Casos especiais
 - [ ] Sala com mais de um switch

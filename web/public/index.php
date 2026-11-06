@@ -53,15 +53,7 @@ $mensagem = $_SESSION['mensagem'] ?? null;
 unset($_SESSION['mensagem']);
 
 // ---------------------------------------------------------------- dados
-// Se algum horário passou sem execução (servidor desligado, cron parado), resolve agora
-$atrasados = db()->query(
-    "SELECT COUNT(*) FROM bloqueio
-      WHERE (estado IN ('ativo', 'erro') AND fim <= NOW() - INTERVAL " . ATRASO_TOLERADO_MIN . " MINUTE)
-         OR (estado = 'agendado' AND inicio <= NOW() - INTERVAL " . ATRASO_TOLERADO_MIN . " MINUTE)"
-)->fetchColumn();
-if ($atrasados > 0) {
-    com_agenda(['tipo' => 'ok', 'texto' => '']);
-}
+resolver_atrasados();
 
 $maquinas = status_da_sala((int) $maquina['sala_id']);
 $bloqueios = bloqueios_em_vigor((int) $maquina['sala_id']);
@@ -71,14 +63,18 @@ foreach ($maquinas as $m) {
     $totais[$m['status']]++;
 }
 $switches = array_unique(array_column($maquinas, 'switch_nome'));
+$semStatus = $totais['sem_resposta'] + $totais['erro'];
 
-const ROTULO_STATUS = [
-    'liberada' => 'Liberada',
-    'bloqueada' => 'Bloqueada',
-    'sem_resposta' => 'Switch sem resposta',
-    'erro' => 'Erro na consulta',
-];
-const ROTULO_ESTADO = ['agendado' => 'Agendado', 'ativo' => 'Ativo', 'erro' => 'Com erro'];
+/** Ícone da porta conforme o status (símbolos SVG definidos no fim da página). */
+function icone_porta(string $status): string
+{
+    $simbolo = match ($status) {
+        'liberada' => 'porta-aberta',
+        'bloqueada' => 'porta-fechada',
+        default => 'porta-desconhecida',
+    };
+    return '<svg class="icone-porta" aria-hidden="true" focusable="false"><use href="#' . $simbolo . '"></use></svg>';
+}
 
 cabecalho('Sala ' . $maquina['sala_nome'], $usuario, $maquina);
 ?>
@@ -87,15 +83,15 @@ cabecalho('Sala ' . $maquina['sala_nome'], $usuario, $maquina);
     <h1>Sala <?= e($maquina['sala_nome']) ?></h1>
     <p class="contexto">
       <?= count($maquinas) ?> máquina(s) em <?= count($switches) ?> switch(es)
-      · atualizado às <time><?= e(date('H:i:s')) ?></time>
+      · atualizado às <time id="atualizado"><?= e(date('H:i:s')) ?></time>
+      <span id="situacao-atualizacao" class="situacao" aria-live="polite"></span>
     </p>
   </div>
   <ul class="contagem" aria-label="Resumo">
-    <li class="st-liberada"><strong><?= $totais['liberada'] ?></strong> liberada(s)</li>
-    <li class="st-bloqueada"><strong><?= $totais['bloqueada'] ?></strong> bloqueada(s)</li>
-    <?php if ($totais['sem_resposta'] + $totais['erro'] > 0): ?>
-      <li class="st-sem_resposta"><strong><?= $totais['sem_resposta'] + $totais['erro'] ?></strong> sem status</li>
-    <?php endif; ?>
+    <li class="st-liberada"><strong id="total-liberada"><?= $totais['liberada'] ?></strong> liberada(s)</li>
+    <li class="st-bloqueada"><strong id="total-bloqueada"><?= $totais['bloqueada'] ?></strong> bloqueada(s)</li>
+    <li class="st-sem_resposta" id="item-sem-status" <?= $semStatus === 0 ? 'hidden' : '' ?>>
+      <strong id="total-sem-status"><?= $semStatus ?></strong> sem status</li>
   </ul>
 </section>
 
@@ -173,10 +169,10 @@ cabecalho('Sala ' . $maquina['sala_nome'], $usuario, $maquina);
               <span class="apagado">(ifIndex <?= e($m['if_index']) ?>)</span></td>
           <td>
             <span class="status st-<?= e($m['status']) ?>" <?= $m['mensagem'] ? 'title="' . e($m['mensagem']) . '"' : '' ?>>
-              <?= e(ROTULO_STATUS[$m['status']]) ?>
+              <?= icone_porta($m['status']) ?><span class="rotulo"><?= e(ROTULO_STATUS[$m['status']]) ?></span>
             </span>
           </td>
-          <td class="apagado"><?= e($m['cabo'] ?? '—') ?></td>
+          <td class="apagado cabo"><?= e($m['cabo'] ?? '—') ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -187,12 +183,10 @@ cabecalho('Sala ' . $maquina['sala_nome'], $usuario, $maquina);
 </form>
 <?php endif; ?>
 
-<section class="bloqueios">
-  <h2>Bloqueios em vigor</h2>
-  <?php if ($bloqueios === []): ?>
-    <p class="contexto">Nenhum bloqueio em vigor nesta sala.</p>
-  <?php else: ?>
-    <ul class="lista-bloqueios">
+<section class="bloqueios" id="bloqueios" data-csrf="<?= e(token_csrf()) ?>">
+  <h2>Bloqueios ativos e agendados</h2>
+  <p class="contexto" id="sem-bloqueios" <?= $bloqueios === [] ? '' : 'hidden' ?>>Nenhum bloqueio em vigor nesta sala.</p>
+    <ul class="lista-bloqueios" id="lista-bloqueios">
     <?php foreach ($bloqueios as $b): ?>
       <li>
         <div>
@@ -219,8 +213,22 @@ cabecalho('Sala ' . $maquina['sala_nome'], $usuario, $maquina);
       </li>
     <?php endforeach; ?>
     </ul>
-  <?php endif; ?>
 </section>
+
+<!-- Ícones de porta RJ45 (usados pela tabela e pela atualização automática) -->
+<svg xmlns="http://www.w3.org/2000/svg" class="simbolos" aria-hidden="true">
+  <symbol id="porta-aberta" viewBox="0 0 24 24">
+    <path d="M4 5h16v11h-4v3H8v-3H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M8 8.5v3M10.7 8.5v3M13.3 8.5v3M16 8.5v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="porta-fechada" viewBox="0 0 24 24">
+    <path d="M4 5h16v11h-4v3H8v-3H4z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M9 7.5l6 6.5M15 7.5l-6 6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="porta-desconhecida" viewBox="0 0 24 24">
+    <path d="M4 5h16v11h-4v3H8v-3H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-dasharray="3 2.5"/>
+  </symbol>
+</svg>
 <script src="js/tela.js"></script>
 <?php
 rodape();

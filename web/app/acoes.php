@@ -18,6 +18,14 @@
  */
 declare(strict_types=1);
 
+const ROTULO_STATUS = [
+    'liberada' => 'Liberada',
+    'bloqueada' => 'Bloqueada',
+    'sem_resposta' => 'Switch sem resposta',
+    'erro' => 'Erro na consulta',
+];
+const ROTULO_ESTADO = ['agendado' => 'Agendado', 'ativo' => 'Ativo', 'erro' => 'Com erro'];
+
 const UNIDADES_PRAZO = ['minutos' => 1, 'horas' => 60, 'dias' => 1440];
 const PRAZO_MAXIMO_MIN = 30 * 1440; // 30 dias
 
