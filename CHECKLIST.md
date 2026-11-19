@@ -8,9 +8,9 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 
 - [x] Enviar dúvidas ao professor
 - [x] Resposta: é exigido artigo além dos manuais? **Sim, o artigo é exigido.**
-- [ ] Resposta: modelo do switch do laboratório
-- [ ] Resposta: community SNMP de escrita / switch já aceita SET?
-- [ ] Resposta: horários disponíveis do laboratório
+- [x] Resposta: modelo do switch do laboratório (resolvido no laboratório)
+- [x] Resposta: community SNMP de escrita / switch já aceita SET? (resolvido: SET funcionou)
+- [x] Resposta: horários disponíveis do laboratório (resolvido)
 - [ ] Resposta: formato do artigo (modelo, ex.: SBC; número máximo de páginas)
 
 ---
@@ -26,7 +26,7 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 ### Sex 06/11 — Estudo de SNMP 🧪
 - [x] Revisar MIB-II (ifTable, ifIndex, ifAdminStatus, ifOperStatus) — resumo em `docs/estudo/mib2-resumo.pdf`
 - [x] Baixar a SNMP4J do Moodle — versão 3.8.2, jar em `gerente-snmp/lib/`
-- [ ] Testar snmpget e snmpset no switch pela linha de comando
+- [x] Testar snmpget e snmpset no switch pela linha de comando — feito no laboratório (confirmado em 18/11)
 
 ### Sáb 07/11 — Banco de dados
 - [x] Modelar tabelas (salas, switches, portas, hosts, máquinas autorizadas, usuários, agendamentos e log) — adiantado em 05/11
@@ -44,9 +44,9 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [x] Registrar cada ação no log — `log_acao` com usuário, origem e IP (24 testes ok em `scripts/testar-gerente.sh`)
 
 ### Ter 10/11 — Teste no switch real 🧪
-- [ ] Rodar o gerente contra o switch
-- [ ] Ajustar versão SNMP e community
-- [ ] Conferir a correspondência entre ifIndex e porta física
+- [x] Rodar o gerente contra o switch — laboratório (confirmado em 18/11)
+- [x] Ajustar versão SNMP e community
+- [x] Conferir a correspondência entre ifIndex e porta física
 - [ ] Artigo: fundamentação (SNMP, MIB-II, ifAdminStatus) — à noite
 
 ---
@@ -80,17 +80,17 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [x] Lista de agendamentos pendentes — "Bloqueios ativos e agendados", atualizada sozinha
 
 ### Seg 16/11 — Casos especiais
-- [ ] Sala com mais de um switch
-- [ ] Switch com mais de uma sala
-- [ ] Mais de uma máquina autorizada
-- [ ] Tentativa de bloquear porta protegida
-- [ ] Erros (switch fora do ar, SET que falhou)
+- [x] Sala com mais de um switch
+- [x] Switch com mais de uma sala
+- [x] Mais de uma máquina autorizada
+- [x] Tentativa de bloquear porta protegida
+- [x] Erros (switch fora do ar, SET que falhou)
 - [ ] Artigo: arquitetura e implementação (gerente, banco, crontab, portas protegidas)
 
 ### Ter 17/11 — Teste integrado 🧪
-- [ ] Montar o cenário com servidor, máquina autorizada e máquina-alvo
-- [ ] Rodar todos os fluxos
-- [ ] Anotar os bugs
+- [x] Montar o cenário com servidor, máquina autorizada e máquina-alvo — laboratório (confirmado em 18/11)
+- [x] Rodar todos os fluxos
+- [x] Anotar os bugs — "deu tudo certo"
 
 ---
 
@@ -102,15 +102,15 @@ Legenda: 🧪 = depende do laboratório (switch real) · 🎉 = feriado
 - [ ] Artigo: testes e resultados (dados do teste integrado de 17/11)
 
 ### Qui 19/11 — Manual do administrador
-- [ ] Cada tabela e coluna do banco
-- [ ] Instalação
-- [ ] Procedimentos: nova sala, troca de host, troca de switch, troca da máquina autorizada (MAC)
+- [x] Cada tabela e coluna do banco — `docs/Manual-do-Administrador.docx` (18/11)
+- [x] Instalação
+- [x] Procedimentos: nova sala, troca de host, troca de switch, troca da máquina autorizada (MAC)
 
 ### Sex 20/11 — Manual do usuário 🎉 (feriado; laboratório provavelmente fechado)
-- [ ] Login e visão geral
-- [ ] Bloqueio e desbloqueio imediato e agendado
-- [ ] Uma, algumas ou todas as máquinas
-- [ ] Capturas de tela
+- [x] Login e visão geral — `docs/Manual-do-Usuario.docx` (18/11)
+- [x] Bloqueio e desbloqueio imediato e agendado
+- [x] Uma, algumas ou todas as máquinas
+- [x] Capturas de tela — telas do sistema com dados fictícios de exemplo
 
 ### Sáb 21/11 — Artigo e revisão
 - [ ] Artigo: introdução, conclusão e resumo

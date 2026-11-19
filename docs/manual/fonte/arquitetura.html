@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Arquitetura</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 30px 26px 18px; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: #fff; color: #17212b; }
+  .grade { display: grid; grid-template-columns: 1fr 84px 1fr 84px 1fr 104px 1fr; grid-template-rows: auto 52px auto; align-items: center; position: relative; }
+  .servidor { grid-column: 3 / 6; grid-row: 1 / 4; align-self: stretch; margin: -18px -12px -12px; border: 2px dashed #8a97a3; border-radius: 14px; }
+  .servidor span { position: relative; top: -12px; left: 14px; background: #fff; padding: 0 6px; font-size: 13px; font-weight: 700; color: #55636f; }
+  .caixa { border: 2px solid #1d5fb8; border-radius: 10px; padding: 11px 13px; background: #eaf1fb; min-height: 104px; position: relative; z-index: 1; }
+  .caixa h3 { margin: 0 0 4px; font-size: 16px; color: #1d5fb8; }
+  .caixa p { margin: 0; font-size: 12.5px; line-height: 1.35; }
+  .verde { border-color: #17804a; background: #e7f5ed; } .verde h3 { color: #17804a; }
+  .cinza { border-color: #55636f; background: #eef1f4; } .cinza h3 { color: #2b3640; }
+  .vermelho { border-color: #b4332b; background: #fbeceb; } .vermelho h3 { color: #b4332b; }
+  .seta { text-align: center; font-size: 11.5px; color: #2b3640; line-height: 1.2; z-index: 1; }
+  .seta b { display: block; font-size: 26px; line-height: 1; font-weight: 400; }
+  .v { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .v b { font-size: 26px; }
+  .leg { margin-top: 18px; font-size: 12px; color: #55636f; }
+</style></head>
+<body>
+<div class="grade">
+  <div class="servidor"><span>Servidor Linux (tudo na mesma máquina)</span></div>
+
+  <div class="caixa verde" style="grid-column:1;grid-row:1"><h3>Navegador</h3><p>Máquina autorizada do professor (reconhecida pelo MAC). Login, bloquear, liberar, agendar.</p></div>
+  <div class="seta" style="grid-column:2;grid-row:1">HTTP<b>⟶</b></div>
+  <div class="caixa" style="grid-column:3;grid-row:1"><h3>Apache + PHP</h3><p>Interface web. Confere MAC e login, grava o pedido e chama o gerente.</p></div>
+  <div class="seta" style="grid-column:4;grid-row:1">executa<b>⟶</b></div>
+  <div class="caixa" style="grid-column:5;grid-row:1"><h3>Gerente SNMP</h3><p>Java + SNMP4J. Recusa portas protegidas, faz SNMP GET/SET e grava o log.</p></div>
+  <div class="seta" style="grid-column:6;grid-row:1">SNMP v2c<br>UDP 161<b>⟶</b></div>
+  <div class="caixa vermelho" style="grid-column:7;grid-row:1"><h3>Switch(es)</h3><p>SET em ifAdminStatus da porta: 2 = desliga (bloqueia), 1 = liga (libera).</p></div>
+
+  <div class="seta v" style="grid-column:3;grid-row:2"><b>↕</b> SQL</div>
+  <div class="seta v" style="grid-column:4;grid-row:2;justify-content:center"><b>⤡</b> SQL</div>
+  <div class="seta v" style="grid-column:5;grid-row:2"><b>↑</b> executa</div>
+
+  <div class="caixa cinza" style="grid-column:3;grid-row:3"><h3>MySQL</h3><p>Configuração (salas, switches, portas, máquinas, usuários), bloqueios e log.</p></div>
+  <div class="caixa cinza" style="grid-column:5;grid-row:3"><h3>crontab</h3><p>Chama o gerente no início e no fim de cada bloqueio (cron-executar.sh).</p></div>
+</div>
+<p class="leg">O PHP e o gerente leem o MySQL; o gerente também grava o log. O crontab do usuário do Apache é regravado pelo PHP a partir do banco.</p>
+</body></html>

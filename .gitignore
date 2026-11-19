@@ -49,3 +49,6 @@ gerente-snmp/dist/
 
 # Dados de execução no servidor (log do cron, trava e cópia do crontab)
 var/
+
+# Python
+__pycache__/

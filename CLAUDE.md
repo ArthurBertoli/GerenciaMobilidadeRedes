@@ -61,7 +61,7 @@ Estrutura de pastas:
 - Views: `v_porta_protegida` (protegida = interconexão OU host autorizado; o gerente Java DEVE consultá-la antes de todo SET) e `v_maquina` (lista da tela principal, sem communities).
 - MAC sempre em MAIÚSCULAS com `:` (CHECK no banco): o PHP precisa normalizar o MAC lido da tabela ARP antes de comparar.
 - Usuários MySQL (senhas no `.env`): `controle_app` (PHP e Java; lê tudo, escreve só bloqueio, bloqueio_porta, log_acao e usuario.ultimo_acesso) e `controle_admin` (phpMyAdmin; tudo neste banco).
-- Na VM o projeto fica em `~/controle-acesso` (cópia via scp). Criar/recriar: `sudo bash scripts/criar-banco.sh [--recriar] [--sem-teste]` (sudo: o Arthur digita a senha). Testar: `bash scripts/testar-banco.sh` (sem sudo).
+- Na VM o projeto fica em `/opt/controle-acesso` (enviado por `scripts/enviar-para-vm.sh`). Criar/recriar: `sudo bash scripts/criar-banco.sh [--recriar] [--sem-teste]` (sudo: o Arthur digita a senha). Testar: `bash scripts/testar-banco.sh` (sem sudo).
 
 ## Gerente SNMP (Java, criado em 05/11)
 
@@ -85,8 +85,14 @@ Estrutura de pastas:
 - **Agendamento (crontab do www-data, `web/app/agenda.php`):** o banco é a fonte da verdade; `sincronizar_agenda()` regrava as linhas marcadas `# controle-acesso:` (preserva as outras): agendado = bloquear@início + liberar@fim; ativo/erro = liberar@fim; mais uma faxina `*/10` (`scripts/agenda-cron.php`). Horários convertidos para o fuso do SISTEMA (a VM está em UTC; `CRON_FUSO` no `.env` força outro). Cada linha chama `scripts/cron-executar.sh bloquear|liberar <id>` → gerente `--bloqueio <id> --origem cron` → sincroniza de novo (a entrada executada sai do crontab). A faxina (e a abertura da tela) executa o que ficou atrasado: ativo vencido = libera; agendado com janela inteira no passado = cancelado. Trava em `var/agenda.lock`; log em `var/cron.log`; cópia legível em `var/crontab-gerado.txt` (o crontab do www-data só o root lê). Tela: "Quando: Agora | Agendar para" (início ≥ próximo minuto, ≤ 30 dias), "Cancelar agendamento" (só agendado). Imediato: fim arredondado para o minuto seguinte.
 - **Atualização automática (regra 6):** `web/public/js/tela.js` consulta `api/status.php` a cada 5 s (setTimeout após cada resposta, sem sobreposição) e atualiza no lugar status, ícone (símbolos SVG `#porta-aberta`, `#porta-fechada`, `#porta-desconhecida` no fim do `index.php`), cabo, contagens, horário e a lista de bloqueios (redesenhada só se mudou, com DOM/textContent). Pausa com a aba escondida (`document.hidden`) e retoma na hora ao voltar; 401 → login, 403 → recarrega. A API também chama `resolver_atrasados()`.
 - Fuso: PHP (America/Sao_Paulo) e as duas conexões ao MySQL usam `SET time_zone = DB_FUSO` (`-03:00` no `.env`), porque a VM está em UTC. Ao consultar o banco à mão, faça `SET time_zone='-03:00'` antes de comparar com NOW().
-- Testes da web: `bash scripts/testar-web.sh` no Windows (31 verificações, sala DEV-LAB; limpa o que cria).
+- Testes da web: `bash scripts/testar-web.sh` no Windows (45 verificações, sala DEV-LAB; limpa o que cria).
 - **Dados de desenvolvimento** (`db/dev.local.sql`, fora do Git, recarregável): sala `DEV-LAB` no switch `DEV-agente-local` = 127.0.0.1 (o agente de teste): `DEV-WINDOWS-ARTHUR` (o Windows do Arthur, MAC host-only `0A:00:27:00:00:0B`, autorizado, porta lo ifIndex 1), `DEV-PC01` (teste0, ifIndex 4), `DEV-PC02` (teste1, ifIndex 5), enp0s8 (ifIndex 3) como interconexão. Abrir `http://192.168.56.10/` no Windows. Testes por curl usam `--resolve controle.test:80:192.168.56.10`. O `testar-gerente.sh` cadastra o agente como `localhost` para não colidir com o 127.0.0.1 dos dados DEV.
+
+## Manuais (Word, criados em 18/11)
+
+- `docs/Manual-do-Usuario.docx` (11 p.) e `docs/Manual-do-Administrador.docx` (16 p.), gerados por código: `docs/manual/fonte/manual_usuario.py` e `manual_administrador.py` (python-docx; funções em `docx_util.py`). Imagens em `docs/manual/img/` (telas de EXEMPLO montadas com o HTML/CSS reais por `gerar_telas.py` + `arquitetura.html`, fotografadas com o Edge headless).
+- Regerar: `cd docs/manual/fonte && python manual_usuario.py && python manual_administrador.py`, depois `powershell -ExecutionPolicy Bypass -File atualizar_no_word.ps1 <docx> <pdf>` (atualiza o sumário no Word e exporta PDF).
+- 18/11: o Arthur e o André testaram no laboratório e "deu tudo certo" (switch real, SET, fluxos); tarefas de laboratório e casos especiais marcadas por confirmação dele.
 
 ## Respostas do professor
 
