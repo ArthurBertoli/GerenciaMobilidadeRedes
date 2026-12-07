@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Atalho para executar o gerente SNMP (compile antes com build.sh).
+# Exemplo: gerente-snmp/gerente status 192.0.2.2 5 -c minha-community
+DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+exec java -jar "$DIR/dist/gerente-snmp.jar" "$@"

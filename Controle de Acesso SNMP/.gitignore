@@ -1,0 +1,54 @@
+# Credenciais e configuração local (NUNCA versionar)
+.env
+.env.*
+!.env.example
+*.local.sql
+*.local.php
+*.local.properties
+
+# Backups/dumps do banco (podem conter hashes de senha e communities)
+db/backups/
+*.dump
+
+# Java / build
+*.class
+target/
+build/
+out/
+bin/
+.gradle/
+hs_err_pid*.log
+
+# Logs
+*.log
+logs/
+
+# IDEs e editores
+.idea/
+*.iml
+.vscode/
+*.swp
+*~
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# PHP
+vendor/
+
+# Chaves SSH (mesmo as públicas ficam fora do repositório)
+*.pub
+
+# Distribuições baixadas (o jar necessário fica em gerente-snmp/lib/)
+*-distribution*.zip
+
+# Gerente SNMP compilado (gerado por gerente-snmp/build.sh)
+gerente-snmp/dist/
+
+# Dados de execução no servidor (log do cron, trava e cópia do crontab)
+var/
+
+# Python
+__pycache__/

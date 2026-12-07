@@ -1,0 +1,8 @@
+# O sistema roda em Linux: manter LF em todos os arquivos de texto
+# (scripts shell e crontab com CRLF quebram).
+* text=auto eol=lf
+
+*.pdf binary
+*.jar binary
+*.png binary
+*.jpg binary
