@@ -1,0 +1,450 @@
+% =====================================================================
+% Relatório - Experimentação com Plataformas de Gerência de Redes
+% Plataforma: NetXMS | Formato: IEEE (IEEEtran, conference)
+%
+% COMO USAR NO OVERLEAF
+%  1. New Project > Upload Project e envie o .zip inteiro (este .tex e a
+%     pasta figuras/).
+%  2. Preencha os itens marcados com [PREENCHER].
+%  3. O macro \printaqui{...} continua disponível caso queira trocar
+%     alguma figura por uma caixa reservada.
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+% Caixa reservada para um print (substituir por \includegraphics)
+\newcommand{\printaqui}[1]{%
+  \fbox{\parbox[c][2.4cm][c]{0.93\columnwidth}{\centering\small
+  \textbf{[INSERIR PRINT]}\\[3pt]#1}}}
+
+% Caixa para conteúdo que será escrito depois da etapa 5
+\newcommand{\pendente}[1]{%
+  \noindent\fbox{\parbox{0.95\columnwidth}{\small\textbf{[A COMPLETAR]} #1}}}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  keepspaces=true,
+  xleftmargin=3pt,
+  xrightmargin=3pt
+}
+
+\begin{document}
+
+\title{Monitoramento de Ataques de Inundação ICMP com a Plataforma NetXMS e SNMPv3}
+
+\author{\IEEEauthorblockN{Arthur [PREENCHER sobrenome]}
+\IEEEauthorblockA{Departamento de Ciência da Computação\\
+Universidade do Estado de Santa Catarina (UDESC)\\
+Joinville, SC, Brasil\\
+E-mail: [PREENCHER]}}
+
+\maketitle
+
+\begin{abstract}
+Este trabalho descreve a instalação, a configuração e a utilização da plataforma de gerência de redes NetXMS, versão 7.0.0, para monitorar via protocolo SNMPv3 um cenário de detecção de ataques de inundação ICMP (\textit{ping flood}). O ambiente experimental foi composto por duas máquinas virtuais no VirtualBox: um servidor Ubuntu 24.04 com o NetXMS e o banco de dados PostgreSQL, e um host Ubuntu 18.04 com o agente Net-SNMP. Durante a validação do agente, verificou-se que os contadores escalares do grupo \texttt{icmp} da MIB-II eram reportados deslocados, devido a uma incompatibilidade entre a versão do Net-SNMP e o formato do arquivo \texttt{/proc/net/snmp} do kernel Linux, o que levou à adoção da tabela \texttt{icmpMsgStatsTable} como fonte dos dados. Em ataques simulados de cerca de 6.000 requisições por segundo, o NetXMS detectou a inundação já na primeira coleta, gerou um alarme e o encerrou automaticamente ao fim do ataque. A variação dos contadores confirmou a correlação esperada: uma resposta enviada por requisição recebida e 98 octetos recebidos na interface por requisição.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Gerência de redes, SNMP, MIB-II, NetXMS, ICMP.
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------------
+\section{Introdução}
+
+À medida que as redes de computadores crescem, torna-se inviável acompanhar manualmente o estado de cada equipamento. Plataformas de gerência de redes automatizam essa tarefa: coletam periodicamente indicadores dos dispositivos, armazenam o histórico, exibem gráficos e geram alarmes quando algo foge do comportamento esperado. O protocolo mais difundido para essa coleta é o \textit{Simple Network Management Protocol} (SNMP), suportado por praticamente todos os sistemas operacionais e equipamentos de rede.
+
+Este trabalho tem como objetivo instalar, configurar e utilizar a plataforma NetXMS em um cenário no qual o SNMP é necessário. O cenário escolhido é a detecção de ataques de inundação ICMP, em que um host recebe uma quantidade anormal de requisições \textit{echo} (\textit{ping}). A detecção é feita a partir de objetos gerenciáveis da MIB-II.
+
+O restante do texto está organizado da seguinte forma: a Seção~\ref{sec:fundamentacao} apresenta os conceitos de SNMP, MIB-II e da arquitetura do NetXMS; a Seção~\ref{sec:cenario} descreve o cenário proposto; a Seção~\ref{sec:ambiente}, o ambiente experimental; a Seção~\ref{sec:instalacao}, a instalação e a configuração; a Seção~\ref{sec:resultados}, a utilização e os resultados; a Seção~\ref{sec:dificuldades}, as dificuldades encontradas; e a Seção~\ref{sec:conclusao} conclui o trabalho.
+
+% ---------------------------------------------------------------------
+\section{Fundamentação Teórica}\label{sec:fundamentacao}
+
+\subsection{O protocolo SNMP}
+
+O SNMP segue o modelo gerente--agente. O \textbf{agente} é um processo executado no dispositivo gerenciado, que mantém as informações do dispositivo organizadas em uma base de informações de gerência (MIB). O \textbf{gerente} consulta os agentes por meio de operações como \texttt{Get}, \texttt{GetNext} e \texttt{GetBulk}, e pode alterar valores com \texttt{Set}. O agente também pode enviar notificações assíncronas (\textit{traps}). As consultas utilizam UDP na porta 161, e as notificações, a porta 162 \cite{rfc1157}.
+
+As versões 1 e 2c do protocolo autenticam as requisições apenas por uma \textit{community string} enviada em texto claro. A versão 3 introduz uma arquitetura modular \cite{rfc3411} e o modelo de segurança baseado em usuários (USM) \cite{rfc3414}, que oferece autenticação das mensagens (por exemplo, com MD5 ou SHA) e confidencialidade por criptografia (por exemplo, com DES ou AES). Os níveis de segurança possíveis são \texttt{noAuthNoPriv}, \texttt{authNoPriv} e \texttt{authPriv}; este trabalho utiliza o nível \texttt{authPriv}.
+
+\subsection{MIB-II e os objetos ICMP}
+
+A MIB é organizada como uma árvore, na qual cada objeto é identificado por um OID. A MIB-II \cite{rfc1213}, localizada em \texttt{1.3.6.1.2.1}, define grupos de objetos comuns a qualquer host TCP/IP, como \texttt{system}, \texttt{interfaces}, \texttt{ip}, \texttt{icmp}, \texttt{tcp} e \texttt{udp}.
+
+O grupo \texttt{icmp} (\texttt{1.3.6.1.2.1.5}) contém contadores escalares por tipo de mensagem, como \texttt{icmpInEchos} (requisições \textit{echo} recebidas) e \texttt{icmpOutEchoReps} (respostas enviadas). A RFC 4293 \cite{rfc4293} acrescentou a esse grupo a tabela \texttt{icmpMsgStatsTable} (\texttt{1.3.6.1.2.1.5.30}), que conta as mensagens ICMP indexadas pela versão do IP e pelo tipo da mensagem. No grupo \texttt{interfaces}, o objeto \texttt{ifInOctets} conta os octetos recebidos em cada interface, identificada pelo seu índice (\texttt{ifIndex}).
+
+Esses objetos são do tipo \texttt{Counter32}: crescem monotonicamente desde a inicialização do agente. Por isso, o que interessa ao monitoramento é a taxa de variação entre duas coletas, e não o valor absoluto.
+
+\subsection{A plataforma NetXMS}
+
+O NetXMS é uma plataforma de monitoramento de código aberto \cite{netxmsdoc}. Sua arquitetura é composta por:
+o \textbf{servidor} (\texttt{netxmsd}), que realiza as coletas, processa eventos e gera alarmes;
+o \textbf{banco de dados}, onde ficam a configuração e o histórico (PostgreSQL, MySQL, Oracle, SQLite, entre outros);
+o \textbf{console de gerência} (\texttt{nxmc}), com versões desktop e web, que se comunica com o servidor pela porta TCP 4701;
+e, opcionalmente, o \textbf{agente nativo} (\texttt{nxagentd}), uma alternativa ao SNMP para coletas mais detalhadas.
+
+Cada equipamento monitorado é representado por um \textbf{nó}. Os valores coletados são definidos por \textit{Data Collection Items} (DCIs), que podem ter limiares (\textit{thresholds}). Quando um limiar é ultrapassado, o servidor gera um evento, que a política de processamento de eventos pode converter em alarme.
+
+% ---------------------------------------------------------------------
+\section{Cenário Proposto}\label{sec:cenario}
+
+Em um ataque de inundação ICMP, o atacante envia requisições \textit{echo} à vítima na maior taxa possível, consumindo banda e processamento. O cenário consiste em detectar esse comportamento a partir de outra máquina, apenas consultando o agente SNMP da vítima, sem instalar nenhum software adicional nela.
+
+Para isso, foram escolhidos os três objetos da Tabela~\ref{tab:objetos}. Os dois primeiros medem diretamente as requisições \textit{echo} recebidas (tipo 8) e as respostas enviadas (tipo 0). O terceiro mede o tráfego total recebido na interface pela qual o ataque chega. A escolha da \texttt{icmpMsgStatsTable}, em vez dos escalares \texttt{icmpInEchos} e \texttt{icmpOutEchoReps}, é justificada na Seção~\ref{sec:agente}.
+
+\begin{table}[htbp]
+\caption{Objetos gerenciáveis monitorados}
+\label{tab:objetos}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.05cm}ll@{}}
+\toprule
+\textbf{Medida} & \textbf{Objeto} & \textbf{OID} \\
+\midrule
+Pings recebidos & \texttt{icmpMsgStatsInPkts.ipv4.8} & \texttt{1.3.6.1.2.1.5.30.1.3.1.8} \\[2pt]
+Respostas enviadas & \texttt{icmpMsgStatsOutPkts.ipv4.0} & \texttt{1.3.6.1.2.1.5.30.1.4.1.0} \\[2pt]
+Octetos recebidos & \texttt{ifInOctets.3} & \texttt{1.3.6.1.2.1.2.2.1.10.3} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A correlação entre os três objetos permite confirmar o diagnóstico. Durante o ataque, espera-se que a taxa de pings recebidos e a de respostas enviadas cresçam juntas, na proporção de aproximadamente uma resposta por requisição. Espera-se também que a taxa de octetos recebidos acompanhe o crescimento, em cerca de 98 octetos por requisição: 84 do datagrama IP de um \textit{ping} padrão, mais 14 do cabeçalho Ethernet. Assim, se o tráfego da interface subir sem aumento correspondente das requisições ICMP, a causa é outro tipo de tráfego; se subirem juntos, a carga é de fato ICMP.
+
+% ---------------------------------------------------------------------
+\section{Ambiente Experimental}\label{sec:ambiente}
+
+O experimento foi realizado em um computador com Windows, 16~GB de RAM e 12 processadores lógicos, utilizando o Oracle VirtualBox [PREENCHER versão]. Foram criadas duas máquinas virtuais, descritas na Tabela~\ref{tab:vms}. A VM do agente utiliza o disco disponibilizado na disciplina, que já contém o agente Net-SNMP configurado para SNMPv3.
+
+\begin{table}[htbp]
+\caption{Máquinas virtuais do experimento}
+\label{tab:vms}
+\centering
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{VM 1 -- Gerente} & \textbf{VM 2 -- Agente} \\
+\midrule
+Sistema & Ubuntu Server 24.04.5 & Ubuntu 18.04.6 (desktop) \\
+Memória / CPUs & 4~GB / 2 & 2~GB / 1 \\
+Função & NetXMS + PostgreSQL & Agente Net-SNMP \\
+IP host-only & 192.168.56.10 & 192.168.56.20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cada VM possui duas interfaces de rede. A primeira, em modo NAT, dá acesso à internet para a instalação de pacotes. A segunda, em modo \textit{host-only}, conecta as duas VMs e o computador hospedeiro na rede \texttt{192.168.56.0/24}, como mostra a Fig.~\ref{fig:topologia}. O console de gerência do NetXMS foi instalado no próprio hospedeiro Windows.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum width=2.3cm, minimum height=0.95cm, inner sep=2pt},
+  flow/.style={-{Stealth[length=4pt]}, thick}
+]
+\node[box] (host) {Hospedeiro Windows\\console \texttt{nxmc}\\192.168.56.1};
+\node[box, below left=1.1cm and 0.4cm of host] (vm1) {VM 1 -- Gerente\\\texttt{netxmsd} + PostgreSQL\\192.168.56.10};
+\node[box, below right=1.1cm and 0.4cm of host] (vm2) {VM 2 -- Agente\\\texttt{snmpd} (Net-SNMP)\\192.168.56.20};
+\draw[flow] (host) -- node[left, xshift=-2pt] {NXCP, TCP/4701} (vm1);
+\draw[flow] ([yshift=5pt]vm1.east) -- node[above, align=center] {SNMPv3 (authPriv)\\UDP/161} ([yshift=5pt]vm2.west);
+\draw[flow, dashed] ([yshift=-5pt]vm1.east) -- node[below, align=center] {\textit{ping flood}\\(ataque simulado)} ([yshift=-5pt]vm2.west);
+\node[below=0.9cm of $(vm1)!0.5!(vm2)$, align=center] {Rede \textit{host-only} 192.168.56.0/24};
+\end{tikzpicture}
+\caption{Topologia do ambiente experimental.}
+\label{fig:topologia}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Instalação e Configuração}\label{sec:instalacao}
+
+\subsection{Agente SNMP e escolha dos objetos}\label{sec:agente}
+
+O agente da VM 2 foi validado primeiro de forma local, antes de envolver a rede e o NetXMS, para isolar possíveis problemas. A ferramenta \texttt{snmpwalk} percorreu o grupo \texttt{icmp} com as credenciais SNMPv3 do usuário criado no agente:
+
+\begin{lstlisting}
+snmpwalk -v3 -u usuario -l authPriv -a MD5 -x DES \
+  -A usuarioUdesc -X usuarioUdesc localhost 1.3.6.1.2.1.5
+\end{lstlisting}
+
+Em seguida, foram enviados cinco pings à própria máquina (\texttt{ping -c 5 localhost}) e a consulta foi repetida. O esperado era que \texttt{icmpInEchos} e \texttt{icmpOutEchoReps} passassem a valer 5. Porém, \texttt{icmpInEchos} permaneceu em 0, enquanto \texttt{icmpInEchoReps} e \texttt{icmpInTimestamps} subiram para 5. O mesmo ocorreu com as mensagens enviadas (Fig.~\ref{fig:snmpwalk-local}): \texttt{icmpOutEchos} ficou em 0, embora cinco requisições tenham sido enviadas, e \texttt{icmpOutTimestamps} passou a 5. Como nenhuma mensagem \textit{timestamp} foi trocada, cada valor estava aparecendo um objeto abaixo da posição correta. Na mesma saída, as linhas da \texttt{icmpMsgStatsTable} registram corretamente 5 requisições recebidas (\texttt{InPkts.ipv4.8}) e 5 respostas enviadas (\texttt{OutPkts.ipv4.0}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\columnwidth]{figuras/fig02-snmpwalk-local.jpg}
+\caption{Parte final do \texttt{snmpwalk} no grupo \texttt{icmp} após cinco pings locais.}
+\label{fig:snmpwalk-local}
+\end{figure}
+
+O agente obtém esses contadores do arquivo \texttt{/proc/net/snmp} do kernel. A inspeção do arquivo (Fig.~\ref{fig:procnet}) mostrou que o kernel inclui a coluna \texttt{InCsumErrors} logo após \texttt{InErrors}. A versão do Net-SNMP do Ubuntu 18.04 não reconhece essa coluna e lê os campos seguintes deslocados em uma posição. A linha \texttt{IcmpMsg} do mesmo arquivo, que dá origem à \texttt{icmpMsgStatsTable}, apresentava os valores corretos (\texttt{InType8} = 5 e \texttt{OutType0} = 5). Por isso, essa tabela foi adotada como fonte dos dados do cenário.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig03-proc-net-snmp.jpg}
+\caption{Contadores ICMP no arquivo \texttt{/proc/net/snmp}.}
+\label{fig:procnet}
+\end{figure}
+
+\subsection{Rede entre as máquinas virtuais}
+
+Na VM 1, a interface \textit{host-only} (\texttt{enp0s8}) recebeu endereço fixo por meio de um arquivo do Netplan, aplicado com \texttt{sudo netplan apply}:
+
+\begin{lstlisting}
+# /etc/netplan/60-hostonly.yaml
+network:
+  version: 2
+  ethernets:
+    enp0s8:
+      addresses:
+        - 192.168.56.10/24
+\end{lstlisting}
+
+Na VM 2, que possui ambiente gráfico, o endereço fixo \texttt{192.168.56.20/24} foi configurado pelas configurações de rede do Ubuntu. A conectividade foi verificada com \texttt{ping} nos dois sentidos, sem perdas. Por fim, após instalar as ferramentas de linha de comando do Net-SNMP na VM 1 (\texttt{sudo apt install snmp}), o agente foi consultado pela rede (Fig.~\ref{fig:snmpwalk-remoto}), confirmando que ele aceita requisições externas com SNMPv3. Os resultados aparecem com OIDs numéricos porque a VM 1 não possui os arquivos de MIB que traduzem os números em nomes.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig04-snmpwalk-remoto.jpg}
+\caption{Consulta SNMPv3 ao agente a partir da VM 1.}
+\label{fig:snmpwalk-remoto}
+\end{figure}
+
+\subsection{Servidor NetXMS}
+
+O NetXMS não está nos repositórios padrão do Ubuntu. O projeto disponibiliza um pacote que cadastra o seu repositório oficial no sistema. Os comandos utilizados, executados na VM 1 por SSH, foram:
+
+\begin{lstlisting}
+wget https://packages.netxms.org/netxms-release-latest.deb
+sudo dpkg -i netxms-release-latest.deb
+sudo apt update
+sudo apt install -y postgresql
+sudo -u postgres createuser -P netxms
+sudo -u postgres createdb -O netxms netxms
+sudo apt install -y netxms-server netxms-dbdrv-pgsql
+\end{lstlisting}
+
+A atualização da lista de pacotes confirmou a disponibilidade do NetXMS 7.x para o Ubuntu 24.04 (\textit{noble}) (Fig.~\ref{fig:repo}). Foi instalado o PostgreSQL 16 e criados nele um usuário e um banco, ambos chamados \texttt{netxms}. Na instalação do servidor, o agente nativo (\texttt{netxms-agent}) foi incluído como dependência, embora não seja usado neste trabalho.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig05-repositorio.jpg}
+\caption{Repositório oficial do NetXMS adicionado ao sistema.}
+\label{fig:repo}
+\end{figure}
+
+Em seguida, o arquivo \texttt{/etc/netxmsd.conf} foi editado para ativar a configuração do PostgreSQL, que já vem no arquivo como modelo comentado:
+
+\begin{lstlisting}
+DBDriver=pgsql.ddr
+DBServer=127.0.0.1
+DBName=netxms
+DBLogin=netxms
+DBPassword=<senha do banco>
+\end{lstlisting}
+
+A estrutura do banco foi criada com \texttt{sudo nxdbmgr init}. A ferramenta perguntou o tipo de banco, pois o mesmo \textit{driver} atende ao PostgreSQL e ao TimescaleDB; foi escolhido o PostgreSQL. Ao final, foi gerada uma senha inicial para o usuário \texttt{admin} (Fig.~\ref{fig:dbinit}). O serviço foi então iniciado e habilitado para subir junto com o sistema, e sua execução foi confirmada (Fig.~\ref{fig:status}):
+
+\begin{lstlisting}
+sudo systemctl start netxms-server
+sudo systemctl enable netxms-server
+sudo systemctl status netxms-server
+\end{lstlisting}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\columnwidth]{figuras/fig06-nxdbmgr-init.jpg}
+\caption{Inicialização do banco de dados do NetXMS.}
+\label{fig:dbinit}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig07-systemctl-status.jpg}
+\caption{Servidor NetXMS em execução.}
+\label{fig:status}
+\end{figure}
+
+\subsection{Console de gerência}
+
+O console desktop foi obtido no site oficial do NetXMS, na mesma versão do servidor (7.0.0), e instalado no hospedeiro Windows. Após contornar os problemas descritos na Seção~\ref{sec:dificuldades}, o console foi executado com \texttt{java -jar nxmc-7.0.0.jar} e conectado ao servidor \texttt{192.168.56.10} com o usuário \texttt{admin}. No primeiro acesso, o NetXMS exigiu a troca da senha inicial.
+
+\subsection{Configuração do nó monitorado}
+
+Primeiro, as credenciais SNMPv3 do agente foram cadastradas em \textit{Configuration} $\rightarrow$ \textit{Network credentials}, na seção \textit{SNMPv3 USM credentials}: usuário \texttt{usuario}, autenticação MD5 e criptografia DES (Fig.~\ref{fig:credenciais}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\columnwidth]{figuras/fig08-credenciais.jpg}
+\caption{Cadastro das credenciais SNMPv3 no NetXMS.}
+\label{fig:credenciais}
+\end{figure}
+
+Em seguida, a VM 2 foi cadastrada como nó (\textit{Create node}), com o endereço \texttt{192.168.56.20} e a opção \textit{Disable usage of NetXMS agent for all polls} marcada, já que a VM 2 não executa o agente nativo. Observou-se que o NetXMS já havia criado automaticamente um nó para o próprio servidor (\texttt{gerente}).
+
+Ao executar uma varredura de configuração (\textit{configuration poll}) no novo nó, o NetXMS reportou \texttt{SNMP agent is active (version 3)} e selecionou o \textit{driver} \texttt{NET-SNMP} (Fig.~\ref{fig:poll}). As falhas de conexão relatadas para SSH, VNC, EtherNet/IP e Modbus são esperadas, pois a plataforma testa todos os protocolos que conhece e a VM 2 oferece apenas SNMP e ICMP.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig09-configuration-poll.jpg}
+\caption{Varredura de configuração do nó monitorado.}
+\label{fig:poll}
+\end{figure}
+
+A aba \textit{Interfaces} do nó (Fig.~\ref{fig:interfaces}) confirmou que a interface \texttt{enp0s8}, com o endereço \texttt{192.168.56.20}, possui índice 3, o que define o objeto \texttt{ifInOctets.3} usado no cenário. Por fim, o \textit{MIB Explorer} do console foi usado para percorrer a \texttt{icmpMsgStatsTable} diretamente pelo NetXMS (Fig.~\ref{fig:mibexplorer}). Ao contrário do \texttt{snmpwalk} da VM 1, o console exibe os nomes dos objetos, pois a plataforma já inclui as MIBs padrão.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig10-interfaces.jpg}
+\caption{Interfaces do nó descobertas via SNMP, com a \texttt{enp0s8} em destaque.}
+\label{fig:interfaces}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\columnwidth]{figuras/fig11-mib-explorer.jpg}
+\caption{Consulta à \texttt{icmpMsgStatsTable} pelo MIB Explorer.}
+\label{fig:mibexplorer}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Utilização e Resultados}\label{sec:resultados}
+
+\subsection{Coleta dos objetos}
+
+Para cada objeto da Tabela~\ref{tab:objetos} foi criado um DCI no nó \texttt{Agente SNMP}, com origem SNMP e o OID numérico como métrica; a Fig.~\ref{fig:dci} mostra o DCI de respostas enviadas, e os outros dois diferem apenas no OID e no nome. Três opções foram alteradas em relação ao padrão. O tipo de dado foi definido como \textit{Counter 32-bit}, que informa ao NetXMS que o valor é um contador sujeito a reinício ao atingir $2^{32}$. O intervalo de coleta foi reduzido de 60~s para 10~s, para que mesmo um ataque curto produza várias amostras. Na etapa de transformação, foi escolhido o cálculo \textit{Average delta per second}, que divide a diferença entre duas leituras consecutivas pelo tempo decorrido entre elas, com resultado em ponto flutuante; sem essa última opção, taxas fracionárias, como 0,3 requisição por segundo, seriam truncadas para zero.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\columnwidth]{figuras/fig12-dci.jpg}
+\caption{Configuração do DCI de respostas enviadas (página \textit{General}).}
+\label{fig:dci}
+\end{figure}
+
+Antes do ataque, os DCIs foram conferidos com cargas conhecidas, enviadas da VM~1. Com \texttt{ping -c 60 192.168.56.20}, que envia uma requisição por segundo, as taxas de pings recebidos e de respostas enviadas foram ambas de 1,00 por segundo. Sem tráfego de teste, a linha de base foi zero para os dois objetos ICMP e de 56 a 62~octetos/s na interface, tráfego gerado pelas próprias consultas SNMP do NetXMS. Observaram-se também picos de cerca de 330~octetos/s a cada minuto e de 4,5~kB/s a cada cinco minutos, provavelmente ligados às varreduras periódicas da plataforma, e o incremento de uma requisição \textit{echo} por minuto, causado pela verificação de disponibilidade que o NetXMS faz por ICMP. Com uma requisição por segundo, a taxa de octetos ficou entre 150 e 173~octetos/s; como a variação da linha de base é da mesma ordem dos 98~octetos esperados por requisição, essa carga não permite medir a relação com precisão.
+
+\subsection{Simulação do ataque}
+
+O ataque foi simulado na VM~1 com \texttt{sudo ping -f -w 60 192.168.56.20}. A opção \texttt{-f} (\textit{flood}) envia uma nova requisição assim que chega a resposta da anterior, ou 100 por segundo, o que for maior, e exige privilégios de administrador; a opção \texttt{-w} encerra o envio após o número de segundos indicado. Foram executados três ataques, resumidos na Tabela~\ref{tab:ataques}. Em todos, a taxa ficou próxima de 6.000 requisições por segundo e praticamente todas foram respondidas.
+
+\begin{table}[htbp]
+\caption{Ataques simulados em 23/10/2026 (dados do \texttt{ping} na VM~1)}
+\label{tab:ataques}
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Início} & \textbf{Duração} & \textbf{Enviadas} & \textbf{Respondidas} & \textbf{Taxa média} \\
+\midrule
+11:15 & 60~s & 366.343 & 366.343 & 6.106/s \\
+11:31 & 30~s & 175.574 & 175.574 & 5.852/s \\
+11:46 & 60~s & 366.750 & 366.749 & 6.113/s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Durante os ataques, o agente SNMP da VM~2 continuou respondendo a todas as coletas, mesmo com um único processador. A Fig.~\ref{fig:tres-ataques} mostra o histórico de pings recebidos ao longo de uma hora, com os três ataques. Nas coletas cuja janela de 10~s ficou inteira dentro de um ataque, as taxas medidas pelo NetXMS variaram entre 5.990 e 6.320 requisições por segundo, coerentes com as da Tabela~\ref{tab:ataques}. As coletas do início e do fim de cada ataque têm valores menores, pois sua janela cobre apenas parte do evento.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig13-tres-ataques.jpg}
+\caption{Taxa de pings recebidos durante os três ataques.}
+\label{fig:tres-ataques}
+\end{figure}
+
+\subsection{Correlação entre os objetos}
+
+Para quantificar a correlação, foram usados os valores brutos dos contadores, guardados no histórico de cada DCI, na última coleta antes e na primeira depois do ataque das 11:15 (Tabela~\ref{tab:contadores}).
+
+\begin{table}[htbp]
+\caption{Valores brutos dos contadores no ataque das 11:15}
+\label{tab:contadores}
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Objeto} & \textbf{Antes} & \textbf{Depois} & \textbf{Variação} \\
+\midrule
+\texttt{icmpMsgStatsInPkts.ipv4.8} & 161 & 366.505 & 366.344 \\
+\texttt{ifInOctets.3} & 1.045.777 & 36.954.915 & 35.909.138 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A variação de pings recebidos difere em apenas uma unidade do total enviado pelo atacante (366.343), diferença explicada pela verificação ICMP periódica do próprio NetXMS. As respostas enviadas acompanharam os pings recebidos em todas as coletas, a ponto de as duas séries aparecerem sobrepostas no gráfico do \textit{dashboard} (Fig.~\ref{fig:dashboard}). Quanto aos octetos, 366.343 requisições de 98~octetos totalizam 35.901.614~octetos; a diferença de 7.524~octetos para a variação medida é compatível com a linha de base acumulada nos cerca de 80~s entre as duas coletas. Obtém-se, portanto, 98,0~octetos por requisição, exatamente o valor previsto na Seção~\ref{sec:cenario}.
+
+Por outro lado, a razão calculada com as taxas de uma única coleta variou entre 88 e 118~octetos por requisição. Os DCIs não são coletados no mesmo instante: no experimento, os objetos ICMP eram lidos três segundos antes de \texttt{ifInOctets}. Como a taxa do ataque oscila entre janelas, e o agente possivelmente mantém valores em cache por alguns segundos, cada par de leituras compara intervalos ligeiramente diferentes. As taxas de 10~s são, portanto, adequadas para detectar o ataque, mas a quantificação da correlação deve usar a variação dos contadores ao longo de todo o evento.
+
+\subsection{Limiar e alarme}
+
+Foi configurado um limiar no DCI de pings recebidos (Fig.~\ref{fig:threshold}): quando o último valor coletado ultrapassa 100 requisições por segundo, o servidor gera o evento \texttt{SYS\_THRESHOLD\_REACHED}; quando o valor volta a ficar abaixo do limite, gera \texttt{SYS\_THRESHOLD\_REARMED}. O valor 100 está muito acima do tráfego normal medido (até uma requisição por segundo) e muito abaixo da taxa de uma inundação (cerca de 6.000 por segundo), o que evita alarmes falsos sem deixar passar ataques mais fracos.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\columnwidth]{figuras/fig14-threshold.jpg}
+\caption{Limiar configurado no DCI de pings recebidos.}
+\label{fig:threshold}
+\end{figure}
+
+No ataque das 11:31, a política de processamento de eventos padrão converteu o evento em um alarme de severidade \textit{Warning} na primeira coleta após o início do ataque, com a mensagem \textit{Threshold reached for data collection item ``Pings recebidos''} e o valor de 1,18~mil requisições por segundo, referente a uma janela que cobria apenas o começo do ataque (Fig.~\ref{fig:alarme}). O estado do nó passou de \textit{Normal} para \textit{Warning}. Após o fim do ataque, o evento de rearme encerrou o alarme automaticamente, e o nó voltou ao estado \textit{Normal} sem intervenção do operador.
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig15-alarme.jpg}
+\caption{Alarme gerado durante o ataque e estado do nó alterado para \textit{Warning}.}
+\label{fig:alarme}
+\end{figure*}
+
+\subsection{\textit{Dashboard}}
+
+Por fim, foi criado o \textit{dashboard} \textit{Ataque ICMP -- Agente SNMP}, organizado em duas colunas: um gráfico de linhas com pings recebidos e respostas enviadas, que compartilham a mesma escala; um gráfico com os octetos recebidos na \texttt{enp0s8}; e, ocupando a largura toda, um visualizador dos alarmes do nó. Os gráficos mostram os últimos 15 minutos e são atualizados a cada 10~s. A Fig.~\ref{fig:dashboard} foi capturada durante o ataque das 11:46: as séries de pings e de respostas coincidem, o tráfego da interface sobe na mesma proporção e o alarme aparece ativo, reunindo em uma única tela a detecção e a correlação descritas no cenário.
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig16-dashboard.jpg}
+\caption{\textit{Dashboard} durante o ataque: as séries de pings recebidos e de respostas enviadas coincidem e, por isso, aparecem sobrepostas.}
+\label{fig:dashboard}
+\end{figure*}
+
+% ---------------------------------------------------------------------
+\section{Dificuldades Encontradas}\label{sec:dificuldades}
+
+\textbf{Contadores ICMP deslocados.} Como descrito na Seção~\ref{sec:agente}, o Net-SNMP do Ubuntu 18.04 lê de forma deslocada os contadores escalares do grupo \texttt{icmp}, por não reconhecer a coluna \texttt{InCsumErrors} do kernel. A dificuldade foi contornada com a \texttt{icmpMsgStatsTable}, e só foi percebida porque o agente foi validado com uma carga conhecida antes de ser usado.
+
+\textbf{Versão do Java do console.} O executável do console falhou com a mensagem \textit{Java application class not found}. A execução direta do arquivo \texttt{.jar} revelou a causa: o console foi compilado para o Java 17 (\textit{class file version} 61), enquanto o Java empacotado na instalação era o 11.0.10, que reconhece apenas até a versão 55. A solução foi instalar o Eclipse Temurin JDK 25 e executar o console com ele.
+
+\textbf{Biblioteca gráfica SWT.} Com o Java correto, o console falhou ao carregar a biblioteca nativa do SWT. O console havia sido instalado em um diretório com espaço no nome (\texttt{NetXMS Client}); ao copiá-lo para um diretório sem espaços, a biblioteca passou a ser carregada normalmente.
+
+\textbf{Espaço em disco e perda da VM do agente.} Durante o trabalho, o disco do hospedeiro ficou cheio (\texttt{VERR\_DISK\_FULL}), em grande parte devido a \textit{snapshots} tirados com as VMs ligadas, que armazenam também o conteúdo da memória. Na limpeza, o disco base da VM 2 foi removido por engano. Ao baixá-lo novamente, a VM apresentou erros no sistema de arquivos, porque os \textit{snapshots} existentes registravam alterações sobre um disco que já havia sido modificado antes do primeiro \textit{snapshot}. A VM 2 foi então recriada a partir do disco original, e sua configuração de rede foi refeita. Como lições, os discos das VMs passaram a ficar em uma pasta dedicada, e os \textit{snapshots} passaram a ser tirados com as VMs desligadas.
+
+\textbf{Reinicializações do serviço.} Logo após a instalação, o serviço \texttt{netxms-server} foi iniciado automaticamente e reiniciou repetidas vezes, pois o banco ainda não estava configurado. Depois da configuração e da inicialização do banco, o serviço passou a executar de forma estável.
+
+% ---------------------------------------------------------------------
+\section{Conclusão}\label{sec:conclusao}
+
+O ambiente de gerência foi montado e validado: o servidor NetXMS 7.0.0 está em execução com o PostgreSQL, o console se conecta a ele, e o nó monitorado responde via SNMPv3 com autenticação e criptografia. A validação do agente com uma carga conhecida mostrou a importância de conferir os dados antes de confiar neles, pois revelou objetos da MIB-II reportados incorretamente e orientou a escolha de objetos alternativos.
+
+Na etapa de utilização, o NetXMS detectou todos os ataques simulados. Os três objetos se comportaram como previsto: as respostas enviadas acompanharam as requisições recebidas na proporção de uma para uma, e a variação de \texttt{ifInOctets} correspondeu a 98,0~octetos por requisição. O limiar gerou o alarme na primeira coleta após o início do ataque e o encerrou automaticamente ao fim dele.
+
+Como avaliação geral, a plataforma mostrou-se adequada ao cenário. Ela oferece suporte completo ao SNMPv3, trata contadores e calcula taxas por segundo sem programação, já inclui as MIBs padrão e, com a política de eventos de fábrica, converte limiares em alarmes com ciclo de vida completo. Em contrapartida, o console desktop exigiu ajustes no ambiente (versão do Java e caminho sem espaços), e a configuração de \textit{dashboards}, feita pelas propriedades do objeto, é pouco intuitiva. O experimento também mostrou que as consultas da própria plataforma aparecem nos contadores monitorados, o que reforça a necessidade de medir a linha de base antes de definir limiares. Como trabalhos futuros, sugere-se um limiar sobre \texttt{ifInOctets}, capaz de detectar inundações de outros protocolos, e o uso de \textit{traps} SNMP.
+
+% ---------------------------------------------------------------------
+\begin{thebibliography}{00}
+\bibitem{rfc1157} J. Case, M. Fedor, M. Schoffstall e J. Davin, ``A Simple Network Management Protocol (SNMP),'' RFC 1157, IETF, maio 1990.
+\bibitem{rfc1213} K. McCloghrie e M. Rose, ``Management Information Base for Network Management of TCP/IP-based internets: MIB-II,'' RFC 1213, IETF, mar. 1991.
+\bibitem{rfc3411} D. Harrington, R. Presuhn e B. Wijnen, ``An Architecture for Describing Simple Network Management Protocol (SNMP) Management Frameworks,'' RFC 3411, IETF, dez. 2002.
+\bibitem{rfc3414} U. Blumenthal e B. Wijnen, ``User-based Security Model (USM) for version 3 of the Simple Network Management Protocol (SNMPv3),'' RFC 3414, IETF, dez. 2002.
+\bibitem{rfc4293} S. Routhier (Ed.), ``Management Information Base for the Internet Protocol (IP),'' RFC 4293, IETF, abr. 2006.
+\bibitem{netxmsdoc} Raden Solutions, ``NetXMS Administrator Guide.'' [Online]. Disponível em: \url{https://www.netxms.org/documentation/}
+\end{thebibliography}
+
+\end{document}
