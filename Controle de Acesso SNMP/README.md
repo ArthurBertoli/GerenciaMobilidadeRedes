@@ -43,4 +43,20 @@ Switch
 Credenciais (banco etc.) ficam em `.env`, que **não** é versionado. Copie `.env.example` para `.env`
 e preencha. IPs de switches, communities SNMP e mapeamentos ficam no banco de dados.
 
-Instruções de instalação: em construção (ver `docs/` quando o manual do administrador estiver pronto).
+## Instalação e uso
+
+- `docs/Manual-do-Administrador.docx`: instalação do servidor (Ubuntu 24.04, Apache, PHP 8.3, MySQL 8.0), criação do banco, cadastro de salas, switches, portas, máquinas e usuários, crontab, backup, segurança e solução de problemas.
+- `docs/Manual-do-Usuario.docx`: uso da interface web (login, bloqueio e liberação imediatos, agendamentos).
+
+Para compilar o gerente SNMP (JDK 21 ou mais novo):
+
+```bash
+bash gerente-snmp/build.sh      # gera gerente-snmp/dist/gerente-snmp.jar
+gerente-snmp/gerente ajuda      # lista os comandos
+```
+
+Os testes automáticos ficam em `scripts/`:
+
+- `testar-banco.sh`: regras e permissões do banco, rodado no servidor.
+- `testar-gerente.sh`: gerente SNMP contra um agente SNMP de teste na VM.
+- `testar-web.sh`: interface web de ponta a ponta, rodado a partir da máquina de desenvolvimento.
